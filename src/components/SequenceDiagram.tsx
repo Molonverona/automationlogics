@@ -23,11 +23,13 @@ export default function SequenceDiagram({
 
   return (
     <div className="h-full w-full overflow-auto blueprint-grid p-4">
-      <div className="mx-auto max-w-4xl rounded-lg border border-[var(--bp-border)] bg-[var(--bp-surface)]/95 p-4">
+      <div className="mx-auto max-w-4xl rounded-xl border border-[var(--bp-border)] bg-[var(--bp-surface)]/95 p-4 shadow-panel">
         {/* Participant Headers */}
         <div
           className="grid gap-2 border-b border-[var(--bp-border)] pb-3"
-          style={{ gridTemplateColumns: `90px repeat(${nodes.length}, minmax(110px, 1fr))` }}
+          style={{
+            gridTemplateColumns: `90px repeat(${nodes.length}, minmax(110px, 1fr))`,
+          }}
         >
           <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--bp-text-muted)] self-center">
             {locale === "it" ? "TEMPO" : "TIME"}
@@ -35,7 +37,7 @@ export default function SequenceDiagram({
           {nodes.map((node) => (
             <div
               key={node.id}
-              className="rounded border border-[var(--bp-border-strong)] bg-[var(--bp-surface-alt)] px-2 py-1.5 text-center"
+              className="rounded-lg border border-[var(--bp-border-strong)] bg-[var(--bp-surface-alt)] px-2 py-1.5 text-center"
             >
               <div className="text-xs font-semibold text-[var(--bp-text)] truncate">
                 {node.label}
@@ -52,7 +54,9 @@ export default function SequenceDiagram({
           {/* Vertical Lifelines */}
           <div
             className="pointer-events-none absolute inset-0 grid gap-2"
-            style={{ gridTemplateColumns: `90px repeat(${nodes.length}, minmax(110px, 1fr))` }}
+            style={{
+              gridTemplateColumns: `90px repeat(${nodes.length}, minmax(110px, 1fr))`,
+            }}
           >
             <div />
             {nodes.map((n) => (
@@ -77,13 +81,15 @@ export default function SequenceDiagram({
             const leftPct = (Math.min(fromIdx, toIdx) + 0.5) * colWidth;
             const widthPct = Math.max(Math.abs(toIdx - fromIdx) * colWidth, 12);
             const forward = toIdx >= fromIdx;
+            const labelText = `${frame.protocolTag}: ${frame.messageTitle}`;
 
             return (
               <button
                 key={frame.id}
                 type="button"
+                title={labelText}
                 onClick={() => onSelectFrame(frame.id, true)}
-                className={`relative z-10 grid w-full items-center gap-2 rounded py-2.5 text-left transition-colors ${
+                className={`relative z-10 grid w-full items-center gap-2 rounded-lg py-2.5 text-left transition-colors ${
                   isActive
                     ? "bg-blue-600/12 ring-1 ring-blue-500/50"
                     : "hover:bg-[var(--bp-surface-alt)]/60"
@@ -96,7 +102,7 @@ export default function SequenceDiagram({
 
                 <div className="relative h-9 w-full">
                   <div
-                    className="absolute top-1/2 -translate-y-1/2 flex items-center"
+                    className="absolute top-[65%] -translate-y-1/2 flex items-center"
                     style={{
                       left: `${leftPct}%`,
                       width: `${widthPct}%`,
@@ -120,15 +126,15 @@ export default function SequenceDiagram({
                     )}
                   </div>
 
-                  {/* Pill Label Centered on Arrow */}
+                  {/* Pill Label Centered Above Arrow */}
                   <div
-                    className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-white shadow"
+                    className="absolute top-0 -translate-x-1/2 max-w-[90%] truncate whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-white shadow"
                     style={{
                       left: `${leftPct + widthPct / 2}%`,
                       backgroundColor: style.hex,
                     }}
                   >
-                    {frame.protocolTag}: {frame.messageTitle}
+                    {labelText}
                   </div>
                 </div>
               </button>

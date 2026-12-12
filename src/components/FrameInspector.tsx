@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Copy, Pin, X } from "lucide-react";
 import type { FrameLayer, Locale, ProtocolFrame } from "@/types/protocol";
 import { UI_TEXT, t } from "@/data/i18n";
 import { SEMANTIC_COLOR_STYLES } from "@/data/protocols";
@@ -34,6 +34,22 @@ export default function FrameInspector({
   onClose,
 }: FrameInspectorProps) {
   const [hoveredLayerId, setHoveredLayerId] = useState<string | null>(null);
+  const [pinnedLayerId, setPinnedLayerId] = useState<string | null>(null);
+  const [copiedHex, setCopiedHex] = useState<boolean>(false);
+  const layerRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  useEffect(() => {
+    setPinnedLayerId(null);
+    setHoveredLayerId(null);
+  }, [frame.id]);
+
+  useEffect(() => {
+    if (!copiedHex) return;
+    const id = setTimeout(() => setCopiedHex(false), 1500);
+    return () => clearTimeout(id);
+  }, [copiedHex]);
+
+  const activeLayerId = hoveredLayerId ?? pinnedLayerId;
 
   const { allBytes, totalLen, rows } = useMemo(() => {
     const flat: ByteChunk[] = [];
@@ -59,10 +75,35 @@ export default function FrameInspector({
     };
   }, [frame]);
 
+  const togglePinLayer = (layerId: string) => {
+    setPinnedLayerId((prev) => {
+      const next = prev === layerId ? null : layerId;
+      if (next) {
+        layerRefs.current[next]?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }
+      return next;
+    });
+  };
+
+  const handleCopyHex = async () => {
+    try {
+      const hexString = allBytes
+        .map((c) => c.byte.toString(16).padStart(2, "0").toUpperCase())
+        .join(" ");
+      await navigator.clipboard.writeText(hexString);
+      setCopiedHex(true);
+    } catch {
+      // clipboard unavailable
+    }
+  };
+
   const frameColorStyle = SEMANTIC_COLOR_STYLES[frame.color];
 
   return (
-    <div className="absolute inset-0 z-20 flex flex-col bg-[var(--bp-surface)] border-b border-[var(--bp-border)] overflow-hidden">
+    <div className="absolute inset-0 z-20 flex flex-col bg-[var(--bp-surface)] border-b border-[var(--bp-border)] overflow-hidden animate-fade-in">
       {/* Inspector Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bp-border)] bg-[var(--bp-surface-alt)] px-4 py-2.5">
         <div className="flex items-center gap-3 min-w-0">
@@ -84,7 +125,26 @@ export default function FrameInspector({
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleCopyHex}
+            className={`inline-flex h-7 items-center gap-1 rounded border px-2 font-mono-tech text-[10px] font-semibold transition-colors ${
+              copiedHex
+                ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-500"
+                : "border-[var(--bp-border)] bg-[var(--bp-bg)] text-[var(--bp-text)] hover:border-blue-500"
+            }`}
+          >
+            {copiedHex ? (
+              <Check className="h-3 w-3" />
+            ) : (
+              <Copy className="h-3 w-3" />
+            )}
+            <span>
+              {copiedHex ? t(UI_TEXT.hexCopied, locale) : t(UI_TEXT.copyHex, locale)}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={onPrevFrame}
@@ -94,7 +154,7 @@ export default function FrameInspector({
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="font-mono-tech px-1.5 text-[10px] text-[var(--bp-text-muted)]">
+          <span className="font-mono-tech px-1 text-[10px] text-[var(--bp-text-muted)]">
             {frame.no}/{totalFrames}
           </span>
           <button
@@ -109,7 +169,7 @@ export default function FrameInspector({
           <button
             type="button"
             onClick={onClose}
-            className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--bp-border)] text-[var(--bp-text-muted)] hover:border-rose-500 hover:text-rose-500"
+            className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--bp-border)] text-[var(--bp-text-muted)] hover:border-rose-500 hover:text-rose-500"
             aria-label="Close frame inspector"
           >
             <X className="h-4 w-4" />
@@ -127,29 +187,35 @@ export default function FrameInspector({
           {frame.layers.map((layer: FrameLayer) => {
             const pct = totalLen > 0 ? Math.max((layer.bytes.length / totalLen) * 100, 8) : 100;
             const hexColor = SEMANTIC_COLOR_STYLES[layer.color].hex;
-            const isHovered = hoveredLayerId === layer.id;
+            const isHighlighted = activeLayerId === layer.id;
+            const isPinned = pinnedLayerId === layer.id;
 
             return (
-              <div
+              <button
                 key={layer.id}
+                type="button"
+                onClick={() => togglePinLayer(layer.id)}
                 onMouseEnter={() => setHoveredLayerId(layer.id)}
                 onMouseLeave={() => setHoveredLayerId(null)}
                 style={{ width: `${pct}%` }}
-                className="cursor-pointer transition-opacity"
+                className="cursor-pointer text-left transition-opacity"
               >
                 <div
-                  className={`h-2 rounded-sm transition-transform ${isHovered ? "scale-y-125" : ""}`}
+                  className={`h-2.5 rounded-sm transition-transform ${
+                    isHighlighted ? "scale-y-125 ring-1 ring-white/50" : ""
+                  }`}
                   style={{ backgroundColor: hexColor }}
                 />
-                <div className="mt-1 flex items-baseline justify-between gap-1 font-mono-tech text-[10px]">
-                  <span className="truncate font-semibold text-[var(--bp-text)]">
+                <div className="mt-1 flex items-center justify-between gap-1 font-mono-tech text-[10px]">
+                  <span className="truncate font-semibold text-[var(--bp-text)] flex items-center gap-1">
+                    {isPinned && <Pin className="h-2.5 w-2.5 shrink-0 text-blue-400" />}
                     {layer.name}
                   </span>
                   <span className="text-[var(--bp-text-muted)] shrink-0">
                     {layer.bytes.length}
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -161,14 +227,19 @@ export default function FrameInspector({
         <div className="md:col-span-7 overflow-y-auto border-b md:border-b-0 md:border-r border-[var(--bp-border)] p-4 space-y-4">
           {frame.layers.map((layer) => {
             const hexColor = SEMANTIC_COLOR_STYLES[layer.color].hex;
-            const isHighlighted = hoveredLayerId === layer.id;
+            const isHighlighted = activeLayerId === layer.id;
+            const isPinned = pinnedLayerId === layer.id;
 
             return (
               <div
                 key={layer.id}
+                ref={(el) => {
+                  layerRefs.current[layer.id] = el;
+                }}
+                onClick={() => togglePinLayer(layer.id)}
                 onMouseEnter={() => setHoveredLayerId(layer.id)}
                 onMouseLeave={() => setHoveredLayerId(null)}
-                className={`rounded border p-3 transition-colors ${
+                className={`cursor-pointer rounded-lg border p-3 transition-colors ${
                   isHighlighted
                     ? "border-blue-500/70 bg-[var(--bp-surface-alt)]"
                     : "border-[var(--bp-border)] bg-[var(--bp-bg)]/40"
@@ -179,9 +250,10 @@ export default function FrameInspector({
                   style={{ borderColor: hexColor }}
                 >
                   <span
-                    className="font-mono-tech text-xs font-bold"
+                    className="font-mono-tech text-xs font-bold flex items-center gap-1.5"
                     style={{ color: hexColor }}
                   >
+                    {isPinned && <Pin className="h-3 w-3" />}
                     {layer.name} · {layer.bytes.length} byte
                   </span>
                   <span className="font-mono-tech text-[10px] text-[var(--bp-text-muted)]">
@@ -238,17 +310,18 @@ export default function FrameInspector({
                 <div className="flex flex-wrap gap-x-1.5 flex-1">
                   {row.cells.map((cell, cIdx) => {
                     const dimmed =
-                      hoveredLayerId !== null && hoveredLayerId !== cell.layerId;
+                      activeLayerId !== null && activeLayerId !== cell.layerId;
                     return (
                       <span
                         key={cIdx}
+                        onClick={() => togglePinLayer(cell.layerId)}
                         onMouseEnter={() => setHoveredLayerId(cell.layerId)}
                         onMouseLeave={() => setHoveredLayerId(null)}
                         style={{
                           color: cell.colorHex,
                           opacity: dimmed ? 0.25 : 1,
                         }}
-                        className="cursor-default transition-opacity"
+                        className="cursor-pointer transition-opacity"
                       >
                         {cell.byte.toString(16).padStart(2, "0")}
                       </span>
@@ -265,11 +338,16 @@ export default function FrameInspector({
       </div>
 
       {/* Footer Legend */}
-      <div className="flex items-center gap-2 border-t border-[var(--bp-border)] bg-[var(--bp-surface-alt)] px-4 py-1.5 text-[10px] text-[var(--bp-text-muted)]">
-        <span className="rounded bg-amber-500/20 border border-amber-500/40 px-1 font-mono-tech text-[9px] font-bold text-amber-500">
-          {t(UI_TEXT.exampleBadge, locale)}
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--bp-border)] bg-[var(--bp-surface-alt)] px-4 py-1.5 text-[10px] text-[var(--bp-text-muted)]">
+        <div className="flex items-center gap-2">
+          <span className="rounded bg-amber-500/20 border border-amber-500/40 px-1 font-mono-tech text-[9px] font-bold text-amber-500">
+            {t(UI_TEXT.exampleBadge, locale)}
+          </span>
+          <span>{t(UI_TEXT.exampleLegend, locale)}</span>
+        </div>
+        <span className="hidden sm:inline font-mono-tech text-[9.5px]">
+          ← / → {locale === "it" ? "cambia frame" : "switch frame"} · Esc
         </span>
-        <span>{t(UI_TEXT.exampleLegend, locale)}</span>
       </div>
     </div>
   );

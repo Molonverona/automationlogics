@@ -6,9 +6,11 @@ import type { Locale, ProtocolDefinition } from "@/types/protocol";
 import { DOMAIN_LABELS, UI_TEXT, t } from "@/data/i18n";
 import { SEMANTIC_COLOR_STYLES } from "@/data/protocols";
 import type { DomainFilter } from "./ProtocolSidebar";
+import BacsHelpLogo from "./BacsHelpLogo";
 
 interface CompareMatrixProps {
   protocols: ProtocolDefinition[];
+  selectedProtocolId?: string;
   locale: Locale;
   onSelectProtocol: (protocolId: string) => void;
   onClose: () => void;
@@ -16,6 +18,7 @@ interface CompareMatrixProps {
 
 export default function CompareMatrix({
   protocols,
+  selectedProtocolId,
   locale,
   onSelectProtocol,
   onClose,
@@ -43,11 +46,11 @@ export default function CompareMatrix({
   };
 
   return (
-    <div className="flex h-full flex-col bg-[var(--bp-bg)] overflow-hidden">
+    <div className="flex h-full flex-col bg-[var(--bp-bg)] overflow-hidden animate-fade-in">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bp-border)] bg-[var(--bp-surface)] px-5 py-3">
         <div>
-          <h1 className="text-sm font-bold text-[var(--bp-text)]">
+          <h1 className="font-display text-sm sm:text-base font-bold text-[var(--bp-text)]">
             {t(UI_TEXT.compareTitle, locale)}
           </h1>
           <p className="text-xs text-[var(--bp-text-muted)]">
@@ -56,7 +59,7 @@ export default function CompareMatrix({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded border border-[var(--bp-border)] bg-[var(--bp-bg)] p-0.5">
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--bp-border)] bg-[var(--bp-bg)] p-0.5">
             <Filter className="ml-1.5 h-3 w-3 text-[var(--bp-text-muted)]" />
             {(["all", "building", "industrial", "wireless"] as DomainFilter[]).map(
               (f) => (
@@ -69,7 +72,7 @@ export default function CompareMatrix({
                   }}
                   className={`rounded px-2 py-1 font-mono-tech text-[10px] font-semibold transition-colors ${
                     domainFilter === f && pinnedIds.length === 0
-                      ? "bg-blue-600 text-white"
+                      ? "bg-[#2563eb] text-white"
                       : "text-[var(--bp-text-muted)] hover:text-[var(--bp-text)]"
                   }`}
                 >
@@ -89,7 +92,7 @@ export default function CompareMatrix({
             <button
               type="button"
               onClick={() => setPinnedIds([])}
-              className="rounded border border-blue-500/40 bg-blue-500/15 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-blue-500"
+              className="rounded-lg border border-blue-500/40 bg-blue-500/15 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-blue-500"
             >
               {t(UI_TEXT.compareFocusClear, locale)} ({pinnedIds.length})
             </button>
@@ -98,7 +101,7 @@ export default function CompareMatrix({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded border border-[var(--bp-border)] bg-[var(--bp-surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--bp-text)] hover:border-blue-500"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--bp-border)] bg-[var(--bp-surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--bp-text)] hover:border-blue-500"
           >
             <X className="h-3.5 w-3.5" />
             {t(UI_TEXT.close, locale)}
@@ -120,7 +123,7 @@ export default function CompareMatrix({
               onClick={() => togglePin(p.id)}
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] shrink-0 transition-colors ${
                 active
-                  ? "bg-blue-600 border-blue-500 text-white"
+                  ? "bg-[#2563eb] border-blue-500 text-white"
                   : "border-[var(--bp-border)] bg-[var(--bp-surface)] text-[var(--bp-text-muted)] hover:text-[var(--bp-text)]"
               }`}
             >
@@ -133,30 +136,37 @@ export default function CompareMatrix({
 
       {/* Comparison Table */}
       <div className="flex-1 overflow-auto p-4">
-        <div className="overflow-x-auto rounded-lg border border-[var(--bp-border)] bg-[var(--bp-surface)]">
+        <div className="overflow-x-auto rounded-xl border border-[var(--bp-border)] bg-[var(--bp-surface)] shadow-panel">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[var(--bp-surface-alt)] border-b border-[var(--bp-border)] font-mono-tech text-[10px] uppercase tracking-wider text-[var(--bp-text-muted)]">
               <tr>
-                <th className="p-3 min-w-[165px]">Protocollo</th>
-                <th className="p-3 min-w-[115px]">Dominio</th>
+                <th className="sticky left-0 z-20 bg-[var(--bp-surface-alt)] p-3 min-w-[165px]">
+                  {t(UI_TEXT.colProtocol, locale)}
+                </th>
+                <th className="p-3 min-w-[115px]">{t(UI_TEXT.colDomain, locale)}</th>
                 <th className="p-3 min-w-[175px]">{t(UI_TEXT.specs.medium, locale)}</th>
                 <th className="p-3 min-w-[140px]">{t(UI_TEXT.specs.speed, locale)}</th>
                 <th className="p-3 min-w-[130px]">{t(UI_TEXT.specs.distance, locale)}</th>
                 <th className="p-3 min-w-[160px]">{t(UI_TEXT.specs.determinism, locale)}</th>
                 <th className="p-3 min-w-[140px]">{t(UI_TEXT.specs.port, locale)}</th>
                 <th className="p-3 min-w-[230px]">{t(UI_TEXT.whenToChoose, locale)}</th>
-                <th className="p-3 w-24 text-right"></th>
+                <th className="p-3 w-28 text-right"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--bp-border)]/70">
               {visibleProtocols.map((p) => {
                 const style = SEMANTIC_COLOR_STYLES[p.accent];
+                const isCurrent = p.id === selectedProtocolId;
                 return (
                   <tr
                     key={p.id}
-                    className="hover:bg-[var(--bp-surface-alt)]/50 transition-colors"
+                    className={`transition-colors ${
+                      isCurrent
+                        ? "bg-blue-600/10"
+                        : "hover:bg-[var(--bp-surface-alt)]/50"
+                    }`}
                   >
-                    <td className="p-3 align-top">
+                    <td className="sticky left-0 z-[5] bg-[var(--bp-surface)] p-3 align-top border-r border-[var(--bp-border)]/40">
                       <div className="font-bold text-[var(--bp-text)]">{p.name}</div>
                       <div className="font-mono-tech text-[10px] text-[var(--bp-text-muted)] mt-0.5">
                         OSI: {p.specs.osiLayers.join(", ")}
@@ -191,7 +201,7 @@ export default function CompareMatrix({
                       <button
                         type="button"
                         onClick={() => onSelectProtocol(p.id)}
-                        className="inline-flex items-center gap-1 rounded bg-blue-600/15 border border-blue-500/40 px-2 py-1 font-mono-tech text-[10px] font-semibold text-blue-500 hover:bg-blue-600 hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1 rounded-md bg-blue-600/15 border border-blue-500/40 px-2 py-1 font-mono-tech text-[10px] font-semibold text-blue-500 hover:bg-[#2563eb] hover:text-white transition-colors"
                       >
                         {t(UI_TEXT.openInExplorer, locale)}
                         <ArrowUpRight className="h-3 w-3" />
@@ -203,6 +213,25 @@ export default function CompareMatrix({
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* BacsHelp & Giuliano Molon Attribution Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--bp-border)] bg-[var(--bp-surface)] px-5 py-2 text-[11px]">
+        <div className="flex items-center gap-2.5">
+          <BacsHelpLogo size="sm" showSubtitle={false} />
+          <span className="font-mono-tech text-[10px] text-[var(--bp-text-muted)]">
+            {t(UI_TEXT.compareCuratedBy, locale)}
+          </span>
+        </div>
+        <a
+          href="https://www.bacshelp.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-mono-tech text-[10.5px] font-bold text-blue-500 hover:underline"
+        >
+          <span>www.bacshelp.com</span>
+          <ArrowUpRight className="h-3 w-3" />
+        </a>
       </div>
     </div>
   );

@@ -1,19 +1,22 @@
 "use client";
 
 import React from "react";
-import { X } from "lucide-react";
+import { Compass, X } from "lucide-react";
 import type { Locale } from "@/types/protocol";
+import { UI_TEXT, t } from "@/data/i18n";
 
 interface ShortcutsModalProps {
   isOpen: boolean;
   locale: Locale;
   onClose: () => void;
+  onOpenWelcome: () => void;
 }
 
 export default function ShortcutsModal({
   isOpen,
   locale,
   onClose,
+  onOpenWelcome,
 }: ShortcutsModalProps) {
   if (!isOpen) return null;
 
@@ -22,7 +25,13 @@ export default function ShortcutsModal({
       title: locale === "it" ? "RIPRODUZIONE" : "PLAYBACK",
       items: [
         { k: "Space", d: locale === "it" ? "Play / Pausa simulazione" : "Play / Pause simulation" },
-        { k: "← / →", d: locale === "it" ? "Passo precedente / successivo" : "Previous / Next step" },
+        {
+          k: "← / →",
+          d:
+            locale === "it"
+              ? "Passo prec./succ. (o frame nell'ispettore HEX)"
+              : "Prev/Next step (or frame inside HEX inspector)",
+        },
         { k: "R", d: locale === "it" ? "Reset simulazione" : "Reset simulation" },
       ],
     },
@@ -52,7 +61,7 @@ export default function ShortcutsModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-lg border border-[var(--bp-border-strong)] bg-[var(--bp-surface)] p-5 shadow-2xl"
+        className="w-full max-w-lg rounded-2xl border border-[var(--bp-border-strong)] bg-[var(--bp-surface)] p-5 shadow-2xl animate-pop-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--bp-border)] pb-3">
@@ -78,7 +87,7 @@ export default function ShortcutsModal({
                 {sec.items.map((item) => (
                   <div
                     key={item.k}
-                    className="flex items-center justify-between rounded bg-[var(--bp-bg)] px-2.5 py-1.5 text-xs"
+                    className="flex items-center justify-between rounded-lg bg-[var(--bp-bg)] px-2.5 py-1.5 text-xs"
                   >
                     <span className="text-[var(--bp-text-muted)]">{item.d}</span>
                     <kbd className="rounded border border-[var(--bp-border-strong)] bg-[var(--bp-surface-alt)] px-2 py-0.5 font-mono-tech text-[10px] text-[var(--bp-text)]">
@@ -89,6 +98,23 @@ export default function ShortcutsModal({
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--bp-border)] pt-3">
+          <span className="font-mono-tech text-[10px] text-[var(--bp-text-muted)]">
+            BacsHelp · Giuliano Molon
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenWelcome();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-600/10 px-3 py-1.5 font-mono-tech text-[10.5px] font-bold text-blue-500 hover:bg-[#2563eb] hover:text-white transition-colors"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            {t(UI_TEXT.quickGuide, locale)} & BacsHelp
+          </button>
         </div>
       </div>
     </div>

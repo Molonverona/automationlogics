@@ -1,6 +1,6 @@
-# AutomationLogics
+# BacsHelp · AutomationLogics
 
-Explorer interattivo stile *engineering blueprint* per comprendere e confrontare i protocolli di **Building Automation (BMS)**, **Industrial Automation (OT)** e **IIoT / Wireless**.
+Explorer grafico interattivo dell'ecosistema **[BacsHelp](https://www.bacshelp.com)** — ideato da **[Giuliano Molon](https://www.bacshelp.com/about-me.php)** — per comprendere e confrontare sul campo i protocolli di **Building Automation (BMS)**, **Industrial Automation (OT)** e **IIoT / Wireless**.
 
 ## Protocolli inclusi (18)
 
@@ -11,11 +11,12 @@ Explorer interattivo stile *engineering blueprint* per comprendere e confrontare
 
 ## Funzionalità principali
 
-- **Topologia isometrica SVG interattiva** con nodi hardware (PLC, DDC, Gateway, Drive, Lampade, Contatori, Antenne LoRa), terminazioni `120 Ω EOL` e animazione dei pacchetti passo-passo
-- **Diagramma di Sequenza temporale** e **Packet / Frame Flow** stile Wireshark
-- **Ispettore Byte / Hex & ASCII** con barra proporzionale dei layer e spiegazione campo per campo
-- **Matrice Comparativa** affiancata (fino a 4 protocolli o filtro per dominio)
-- **Bilingue IT / EN**, **Dark / Light blueprint theme**, ricerca globale (`Ctrl+K`) e scorciatoie da tastiera (`?`)
+- **Identità grafica BacsHelp**: tipografia (`Plus Jakarta Sans`, `Space Grotesk`, `JetBrains Mono`), palette Royal Blue (`#2563eb`) + Emerald (`#34d399`) e collegamenti diretti ai 25+ calcolatori tecnici di [www.bacshelp.com](https://www.bacshelp.com)
+- **Topologia isometrica SVG con Zoom & Pan**: trascinamento, zoom a rotella, frecce direzionali, nodi hardware 2.5D, terminazioni `120 Ω EOL` e animazione pacchetti
+- **Barra narrativa & Timeline interattiva + Deep Linking (`?p=...&s=...`)**: condivisione diretta di qualsiasi protocollo e passo
+- **Ispettore Byte / Hex & ASCII potenziato**: barra proporzionale dei layer cliccabile per bloccare il layer (`Pin`), copia istantanea della stringa HEX e navigazione `← / →`
+- **Layout Mobile dedicato**: schede `Spiegazione`, `Pacchetti` e `Specifiche` per smartphone e tablet + dock pacchetti ridimensionabile su desktop
+- **Matrice Comparativa affiancata**, ricerca globale (`Ctrl+K`), bilingue `IT` / `EN` e tema `Dark` / `Light` senza flash iniziale
 
 ## Sviluppo locale
 
@@ -23,3 +24,7 @@ Explorer interattivo stile *engineering blueprint* per comprendere e confrontare
 npm install
 npm run dev
 ```
+
+---
+
+© 2026 **BacsHelp — Giuliano Molon** · [www.bacshelp.com](https://www.bacshelp.com)

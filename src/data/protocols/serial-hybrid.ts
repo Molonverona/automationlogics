@@ -659,9 +659,9 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
       },
     },
     nodes: [
-      { id: "edge", label: "Edge Gateway", sublabel: { it: "Publisher", en: "Publisher" }, kind: "gateway", x: 165, y: 205, address: "site-vr-01" },
-      { id: "broker", label: "MQTT Broker", sublabel: { it: "Mosquitto / EMQX :8883", en: "Mosquitto / EMQX :8883" }, kind: "cloud", x: 445, y: 205, address: "broker.cloud" },
-      { id: "scada", label: "Dashboard Cloud", sublabel: { it: "Subscriber #1", en: "Subscriber #1" }, kind: "hmi", x: 715, y: 125, address: "plant/+/temp" },
+      { id: "edge", label: "Edge Gateway VR", sublabel: { it: "Publisher", en: "Publisher" }, kind: "gateway", x: 165, y: 205, address: "site-vr-01" },
+      { id: "broker", label: "MQTT Broker", sublabel: { it: "Mosquitto / EMQX :8883", en: "Mosquitto / EMQX :8883" }, kind: "cloud", x: 445, y: 205, address: "mqtt.bacshelp.com" },
+      { id: "scada", label: "BacsHelp Cloud", sublabel: { it: "Subscriber #1", en: "Subscriber #1" }, kind: "hmi", x: 715, y: 125, address: "plant/+/temp" },
       { id: "db", label: "Time-Series DB", sublabel: { it: "Subscriber #2", en: "Subscriber #2" }, kind: "bms", x: 715, y: 295, address: "plant/#" },
     ],
     links: [
@@ -984,7 +984,7 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
             bytes: [0x01, 0x00, 0xbe, 0x01, 0x30, 0x82, 0x03, 0x12, 0xa4, 0x7f, 0x22, 0x9c],
             summary: "12 bytes (sample)",
             fields: [
-              { name: { it: "Certificato Client", en: "Client Certificate" }, value: "CN=MES-Prod-01 [Thumbprint]", isExample: true, description: { it: "Il PLC verifica il certificato nella propria Trust List.", en: "PLC validates the certificate against its Trust List." } },
+              { name: { it: "Certificato Client", en: "Client Certificate" }, value: "CN=GiulianoMolon-BacsHelp [X.509]", isExample: true, description: { it: "Il PLC verifica il certificato nella propria Trust List.", en: "PLC validates the certificate against its Trust List." } },
             ],
           },
         ],

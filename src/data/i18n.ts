@@ -191,6 +191,87 @@ export const UI_TEXT = {
     it: "protocolli",
     en: "protocols",
   },
+  showMore: { it: "Mostra tutto", en: "Show more" },
+  showLess: { it: "Mostra meno", en: "Show less" },
+  copyLink: { it: "Copia link a questo passo", en: "Copy link to this step" },
+  linkCopied: { it: "Link copiato!", en: "Link copied!" },
+  copyHex: { it: "Copia HEX", en: "Copy hex" },
+  hexCopied: { it: "Copiato!", en: "Copied!" },
+  zoomIn: { it: "Zoom avanti", en: "Zoom in" },
+  zoomOut: { it: "Zoom indietro", en: "Zoom out" },
+  zoomFit: { it: "Adatta alla vista (doppio clic)", en: "Fit to view (double-click)" },
+  panHint: {
+    it: "Trascina per spostare · Rotella per zoom · Clic su un nodo per filtrare i frame",
+    en: "Drag to pan · Wheel to zoom · Click a node to filter frames",
+  },
+  collapse: { it: "Riduci pannello", en: "Collapse panel" },
+  expand: { it: "Espandi pannello", en: "Expand panel" },
+  resizeHint: { it: "Trascina per ridimensionare", en: "Drag to resize" },
+  tabExplain: { it: "Spiegazione", en: "Explanation" },
+  tabPackets: { it: "Pacchetti", en: "Packets" },
+  tabSpecs: { it: "Specifiche", en: "Specs" },
+  progressLabel: { it: "Completati", en: "Completed" },
+  sidebarSearch: { it: "Filtra protocolli, porte…", en: "Filter protocols, ports…" },
+  noProtocolMatch: { it: "Nessun protocollo trovato", en: "No protocol found" },
+  colProtocol: { it: "Protocollo", en: "Protocol" },
+  colDomain: { it: "Dominio", en: "Domain" },
+  nextStep: { it: "Passo successivo", en: "Next step" },
+  goToStep: { it: "Vai al passo", en: "Go to step" },
+  quickGuide: { it: "Guida rapida", en: "Quick guide" },
+  welcomeTitle: { it: "Benvenuto in AutomationLogics", en: "Welcome to AutomationLogics" },
+  welcomeSubtitle: {
+    it: "Impara come comunicano davvero i dispositivi di building e industrial automation: frame, byte e topologie, passo dopo passo.",
+    en: "Learn how building & industrial automation devices really talk: frames, bytes and topologies, step by step.",
+  },
+  welcomeTip1Title: { it: "Scegli un protocollo", en: "Pick a protocol" },
+  welcomeTip1: {
+    it: "Dalla lista a sinistra, filtrando per Building, Industrial o IIoT.",
+    en: "From the left list, filtering by Building, Industrial or IIoT.",
+  },
+  welcomeTip2Title: { it: "Segui la simulazione", en: "Follow the simulation" },
+  welcomeTip2: {
+    it: "Premi PLAY o usa ← → per vedere i frame viaggiare sul bus.",
+    en: "Press PLAY or use ← → to watch frames travel on the bus.",
+  },
+  welcomeTip3Title: { it: "Apri i byte", en: "Open the bytes" },
+  welcomeTip3: {
+    it: "Clicca un pacchetto per l'ispettore HEX campo per campo.",
+    en: "Click a packet for the field-by-field HEX inspector.",
+  },
+  welcomeQuickStart: { it: "Inizia da un dominio", en: "Start from a domain" },
+  welcomeStart: { it: "Inizia da Modbus RTU", en: "Start with Modbus RTU" },
+  bacsPlatformLabel: {
+    it: "Piattaforma BacsHelp",
+    en: "BacsHelp Platform",
+  },
+  bacsPlatformDesc: {
+    it: "Scopri oltre 25 calcolatori gratuiti per Building Automation, ISO 52120, SRI, punti I/O ed efficienza energetica.",
+    en: "Explore 25+ free engineering calculators for Building Automation, ISO 52120, SRI, I/O sizing & energy efficiency.",
+  },
+  createdByLabel: {
+    it: "Ideato da",
+    en: "Created by",
+  },
+  authorRole: {
+    it: "Founder BacsHelp · Smart Building & Automation Engineering (Verona)",
+    en: "Founder of BacsHelp · Smart Building & Automation Engineering (Verona)",
+  },
+  curatedByNote: {
+    it: "Scheda tecnica a cura di Giuliano Molon · Ecosistema BacsHelp",
+    en: "Technical sheet curated by Giuliano Molon · BacsHelp Ecosystem",
+  },
+  openBacsCalculators: {
+    it: "Calcolatori BACS & ISO 52120",
+    en: "BACS & ISO 52120 Calculators",
+  },
+  aboutFounder: {
+    it: "Chi è Giuliano Molon",
+    en: "About Giuliano Molon",
+  },
+  compareCuratedBy: {
+    it: "Matrice tecnica a cura di Giuliano Molon — BacsHelp Engineering Platform (www.bacshelp.com)",
+    en: "Technical matrix curated by Giuliano Molon — BacsHelp Engineering Platform (www.bacshelp.com)",
+  },
 } as const;
 
 export const DOMAIN_LABELS: Record<ProtocolDomain, { it: string; en: string }> = {

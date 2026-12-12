@@ -304,7 +304,7 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
       },
     },
     nodes: [
-      { id: "bms", label: "BMS Workstation", sublabel: { it: "UDP :47808", en: "UDP :47808" }, kind: "hmi", x: 155, y: 205, address: "10.1.1.10" },
+      { id: "bms", label: "BMS BacsHelp", sublabel: { it: "G. Molon · UDP :47808", en: "G. Molon · UDP :47808" }, kind: "hmi", x: 155, y: 205, address: "10.1.1.10" },
       { id: "bbmd", label: "BBMD / IP Router", sublabel: { it: "Subnet 1 ↔ Subnet 2", en: "Subnet 1 ↔ Subnet 2" }, kind: "switch", x: 435, y: 205, address: "10.1.1.1 / .2.1" },
       { id: "ddc", label: "Controllore UTA", sublabel: { it: "Device ID 1001", en: "Device ID 1001" }, kind: "bms", x: 710, y: 130, address: "10.1.2.50" },
       { id: "gw", label: "Router → MS/TP", sublabel: { it: "Network 2001", en: "Network 2001" }, kind: "gateway", x: 710, y: 295, address: "10.1.2.60" },
