@@ -78,20 +78,29 @@ export default function ProtocolExplorer() {
     }
   }, []);
 
-  // Sync theme attributes to <html>
+  // Sync theme attributes to <html> without transition lag
   useEffect(() => {
     const root = document.documentElement;
+    root.classList.add("theme-switching");
     root.setAttribute("data-theme", theme);
     if (theme === "dark") {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
+    void root.offsetHeight;
+    const rafId = requestAnimationFrame(() => {
+      root.classList.remove("theme-switching");
+    });
     try {
       localStorage.setItem("al_theme", theme);
     } catch {
       // ignore
     }
+    return () => {
+      cancelAnimationFrame(rafId);
+      root.classList.remove("theme-switching");
+    };
   }, [theme]);
 
   useEffect(() => {

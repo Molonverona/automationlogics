@@ -54,6 +54,12 @@ body {
   background-size: 24px 24px, 96px 96px, 96px 96px;
 }
 
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 /* Custom thin technical scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

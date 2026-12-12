@@ -151,6 +151,11 @@ function linkPath(from: TopologyNode, to: TopologyNode, kind: TopologyLink["kind
     const my = Math.min(from.y, to.y) - 52;
     return `M ${from.x} ${from.y} Q ${mx} ${my} ${to.x} ${to.y}`;
   }
+  if (kind === "ring" && from.x > to.x) {
+    const mx = (from.x + to.x) / 2;
+    const my = Math.max(from.y, to.y) + 110;
+    return `M ${from.x} ${from.y} Q ${mx} ${my} ${to.x} ${to.y}`;
+  }
   return `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
 }
 
@@ -191,6 +196,10 @@ export default function IsometricTopology({
         const mx = (prev.x + curr.x) / 2;
         const my = Math.min(prev.y, curr.y) - 52;
         travelPathD += ` Q ${mx} ${my} ${curr.x} ${curr.y}`;
+      } else if (matchLink?.kind === "ring" && prev.x > curr.x) {
+        const mx = (prev.x + curr.x) / 2;
+        const my = Math.max(prev.y, curr.y) + 110;
+        travelPathD += ` Q ${mx} ${my} ${curr.x} ${curr.y}`;
       } else {
         travelPathD += ` L ${curr.x} ${curr.y}`;
       }
@@ -226,6 +235,8 @@ export default function IsometricTopology({
           const my =
             link.kind === "wireless"
               ? (from.y + to.y) / 2 - 28
+              : link.kind === "ring" && from.x > to.x
+              ? Math.max(from.y, to.y) + 64
               : (from.y + to.y) / 2 - 12;
 
           return (
