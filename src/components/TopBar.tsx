@@ -84,7 +84,7 @@ export default function TopBar({
         </button>
 
         {/* Mobile active protocol pill */}
-        <span className="inline-flex sm:hidden items-center rounded border border-[var(--bp-border-strong)] bg-[var(--bp-surface-alt)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--bp-text)] truncate max-w-[115px]">
+        <span className="inline-flex sm:hidden items-center rounded border border-[var(--bp-border-strong)] bg-[var(--bp-surface-alt)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--bp-text)] truncate max-w-[130px]">
           {protocol.shortName}
         </span>
 

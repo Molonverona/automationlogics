@@ -54,7 +54,11 @@ export default function BacsHelpLogo({
           </span>
         </span>
         {showSubtitle && (
-          <span className="font-mono-tech text-[9.5px] uppercase tracking-[0.18em] text-[var(--bp-text-muted)] mt-1 truncate">
+          <span
+            className={`${
+              size === "lg" ? "block" : "hidden sm:block"
+            } font-mono-tech text-[9.5px] uppercase tracking-[0.18em] text-[var(--bp-text-muted)] mt-1 truncate`}
+          >
             {subtitle}
           </span>
         )}
