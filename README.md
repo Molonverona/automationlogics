@@ -11,6 +11,7 @@ Explorer grafico interattivo dell'ecosistema **[BacsHelp](https://www.bacshelp.c
 
 ## Funzionalità principali
 
+- **Simulatore Smart Campus Integrato (`/building`)**: costruzione progressiva in 7 fasi (Uffici → Contatori → Centrale HVAC → Smart Factory → Tetto LoRaWAN → Dorsale IP → Supervisione BMS/SCADA & Cloud MQTT in Classe A ISO 52120) con doppia vista **Spaccato Edificio** + **Sinottico Architetturale BACS** e **Ispettore di Traduzione Gateway**
 - **Identità grafica BacsHelp**: tipografia (`Plus Jakarta Sans`, `Space Grotesk`, `JetBrains Mono`), palette Royal Blue (`#2563eb`) + Emerald (`#34d399`) e collegamenti diretti ai 25+ calcolatori tecnici di [www.bacshelp.com](https://www.bacshelp.com)
 - **Topologia isometrica SVG con Zoom & Pan**: trascinamento, zoom a rotella, frecce direzionali, nodi hardware 2.5D, terminazioni `120 Ω EOL` e animazione pacchetti
 - **Barra narrativa & Timeline interattiva + Deep Linking (`?p=...&s=...`)**: condivisione diretta di qualsiasi protocollo e passo

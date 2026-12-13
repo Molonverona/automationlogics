@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
   ArrowUpRight,
   Compass,
@@ -229,21 +230,35 @@ export default function WelcomeModal({
         </div>
 
         {/* Footer CTA */}
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <span className="font-mono-tech text-[10px] text-[var(--bp-text-muted)]">
             © 2026 BacsHelp — Giuliano Molon
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              onQuickStart("modbus-rtu");
-              onClose();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563eb] px-4 py-2 text-xs font-bold text-white shadow hover:bg-blue-500 transition-colors"
-          >
-            <Play className="h-3.5 w-3.5" />
-            {t(UI_TEXT.welcomeStart, locale)}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/building"
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/12 px-3.5 py-2 text-xs font-bold text-[var(--bp-emerald)] hover:bg-emerald-600 hover:text-white transition-colors"
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              <span>
+                {locale === "it"
+                  ? "Edificio Integrato (18/18)"
+                  : "Integrated Building (18/18)"}
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                onQuickStart("modbus-rtu");
+                onClose();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563eb] px-4 py-2 text-xs font-bold text-white shadow hover:bg-blue-500 transition-colors"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {t(UI_TEXT.welcomeStart, locale)}
+            </button>
+          </div>
         </div>
       </div>
     </div>

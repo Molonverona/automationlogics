@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
   ArrowUpRight,
+  Building2,
   GitCompare,
   Keyboard,
   Maximize2,
@@ -202,6 +204,22 @@ export default function TopBar({
             <Keyboard className="h-3.5 w-3.5" />
           </button>
         </div>
+
+        {/* Smart Campus / Integrated Building Simulator Link */}
+        <Link
+          href="/building"
+          title={
+            locale === "it"
+              ? "Simulatore Edificio Integrato (tutti i 18 protocolli)"
+              : "Integrated Building Simulator (all 18 protocols)"
+          }
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/12 px-2.5 font-mono-tech text-[10px] font-bold text-[var(--bp-emerald)] hover:bg-emerald-600 hover:text-white transition-colors"
+        >
+          <Building2 className="h-3.5 w-3.5 shrink-0" />
+          <span className="hidden sm:inline">
+            {locale === "it" ? "EDIFICIO INTEGRATO" : "SMART BUILDING"}
+          </span>
+        </Link>
 
         {/* Author Credit Pill (Giuliano Molon) + Direct BacsHelp Link */}
         <button
