@@ -387,11 +387,23 @@ export default function BuildingCrossSection({
               toNode.buildingPos,
               link.medium,
             );
-            const mx = (fromNode.buildingPos.x + toNode.buildingPos.x) / 2;
+            const isHorizontal =
+              Math.abs(fromNode.buildingPos.y - toNode.buildingPos.y) < 18;
+            const isLongRiser =
+              Math.abs(fromNode.buildingPos.y - toNode.buildingPos.y) > 190;
+            const mx = isLongRiser
+              ? fromNode.buildingPos.x * 0.62 + toNode.buildingPos.x * 0.38
+              : (fromNode.buildingPos.x + toNode.buildingPos.x) / 2;
             const my =
               link.medium === "wireless"
-                ? Math.min(fromNode.buildingPos.y, toNode.buildingPos.y) - 18
-                : (fromNode.buildingPos.y + toNode.buildingPos.y) / 2;
+                ? Math.min(fromNode.buildingPos.y, toNode.buildingPos.y) - 22
+                : isHorizontal
+                ? fromNode.buildingPos.y - 38
+                : isLongRiser
+                ? 404
+                : Math.min(fromNode.buildingPos.y, toNode.buildingPos.y) < 150
+                ? 138
+                : 268;
 
             return (
               <g key={link.id} opacity={unlocked ? 1 : 0.16}>
