@@ -77,6 +77,7 @@ export default function SequenceDiagram({
             );
             const isActive = frame.id === activeFrameId;
             const style = SEMANTIC_COLOR_STYLES[frame.color];
+            const byteCount = frame.layers.reduce((s, l) => s + l.bytes.length, 0);
 
             const leftPct = (Math.min(fromIdx, toIdx) + 0.5) * colWidth;
             const widthPct = Math.max(Math.abs(toIdx - fromIdx) * colWidth, 12);
@@ -97,7 +98,8 @@ export default function SequenceDiagram({
                 style={{ gridTemplateColumns: `90px 1fr` }}
               >
                 <div className="pl-2 font-mono-tech text-[10px] text-[var(--bp-text-muted)]">
-                  #{frame.no} · {frame.time}
+                  <div>#{frame.no} · {frame.time}</div>
+                  <div className="text-[9px] opacity-75">{byteCount} B</div>
                 </div>
 
                 <div className="relative h-9 w-full">
@@ -115,9 +117,18 @@ export default function SequenceDiagram({
                       />
                     )}
                     <div
-                      className="h-0.5 flex-1"
+                      className="relative h-0.5 flex-1 overflow-hidden"
                       style={{ backgroundColor: style.hex }}
-                    />
+                    >
+                      {isActive && (
+                        <span
+                          className="animate-seq-travel absolute top-1/2 -translate-y-1/2 h-2 w-4 rounded-full bg-white/90"
+                          style={{
+                            animationDirection: forward ? "normal" : "reverse",
+                          }}
+                        />
+                      )}
+                    </div>
                     {forward && (
                       <span
                         className="h-0 w-0 border-y-[5px] border-y-transparent border-l-[8px]"

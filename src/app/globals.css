@@ -99,7 +99,45 @@ body {
 }
 
 .animate-dash-flow {
-  animation: dashFlow 1.1s linear infinite;
+  animation: dashFlow 0.95s linear infinite;
+}
+
+@keyframes nodePulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.09);
+    opacity: 0.35;
+  }
+}
+
+.animate-node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes seqTravel {
+  0% {
+    left: 4%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 92%;
+    opacity: 0;
+  }
+}
+
+.animate-seq-travel {
+  animation: seqTravel 1.6s ease-in-out infinite;
 }
 
 /* ---------- UX & Accessibility polish ---------- */
@@ -177,6 +215,8 @@ select:focus {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-dash-flow,
+  .animate-node-pulse,
+  .animate-seq-travel,
   .animate-fade-in,
   .animate-pop-in {
     animation: none !important;

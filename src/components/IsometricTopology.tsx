@@ -180,6 +180,11 @@ export default function IsometricTopology({
 
   const nodeMap = new Map(protocol.nodes.map((n) => [n.id, n]));
   const accentStyle = SEMANTIC_COLOR_STYLES[activeFrame.color];
+  const frameTotalBytes = activeFrame.layers.reduce(
+    (sum, layer) => sum + layer.bytes.length,
+    0,
+  );
+  const isErrorStep = activeFrame.color === "rose";
 
   const travelIds =
     activeFrame.pathNodeIds && activeFrame.pathNodeIds.length >= 2
@@ -392,7 +397,7 @@ export default function IsometricTopology({
                   d={d}
                   fill="none"
                   stroke={isActive ? accentStyle.hex : "var(--bp-wire)"}
-                  strokeWidth={isActive ? 3 : 2}
+                  strokeWidth={isActive ? 3.2 : 2}
                   strokeDasharray={
                     link.kind === "wireless"
                       ? "6 5"
@@ -400,10 +405,29 @@ export default function IsometricTopology({
                       ? "8 4"
                       : undefined
                   }
-                  className={isActive ? "animate-dash-flow" : ""}
+                  className={
+                    isActive && (link.kind === "wireless" || link.kind === "ring")
+                      ? "animate-dash-flow"
+                      : ""
+                  }
                   filter={isActive ? "url(#glow-active)" : undefined}
-                  opacity={isActive ? 1 : 0.72}
+                  opacity={isActive ? 0.92 : 0.68}
                 />
+
+                {/* Animated signal pulse overlay on EVERY active link (RS-485, Ethernet, Wireless, Ring) */}
+                {isActive && !reducedMotion && (
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeOpacity="0.65"
+                    strokeWidth="2"
+                    strokeDasharray="6 18"
+                    strokeLinecap="round"
+                    className="animate-dash-flow"
+                    pointerEvents="none"
+                  />
+                )}
 
                 {link.label && (
                   <g transform={`translate(${mx}, ${my})`}>
@@ -463,33 +487,42 @@ export default function IsometricTopology({
             />
           )}
 
-          {/* Animated (or Reduced-Motion Static) Moving Packet Pill */}
+          {/* Animated (or Reduced-Motion Static) Moving Packet Pill + Comet Trail */}
           {travelPathD && !reducedMotion && (
             <g
               key={`${activeStep.id}-${activeFrame.id}`}
               className="cursor-pointer"
               onClick={() => onInspectFrame(activeFrame.id)}
             >
-              <circle r="6" fill={accentStyle.hex} filter="url(#glow-active)">
+              {/* Soft trailing aura */}
+              <circle r="11" fill={accentStyle.hex} opacity="0.22">
                 <animateMotion dur="1.7s" repeatCount="indefinite" path={travelPathD} />
               </circle>
+              {/* Core glowing packet dot */}
+              <circle r="6" fill={accentStyle.hex} stroke="#ffffff" strokeWidth="1.5" filter="url(#glow-active)">
+                <animateMotion dur="1.7s" repeatCount="indefinite" path={travelPathD} />
+              </circle>
+              {/* Floating Tag + Byte Size Pill */}
               <g>
                 <animateMotion dur="1.7s" repeatCount="indefinite" path={travelPathD} />
                 <rect
-                  x="-44"
-                  y="-24"
-                  width="88"
-                  height="16"
-                  rx="8"
+                  x="-54"
+                  y="-27"
+                  width="108"
+                  height="18"
+                  rx="9"
                   fill={accentStyle.hex}
+                  stroke="#ffffff"
+                  strokeOpacity="0.4"
+                  strokeWidth="1"
                 />
                 <text
                   x="0"
-                  y="-13"
+                  y="-14.5"
                   textAnchor="middle"
                   className="font-mono-tech fill-white text-[8.5px] font-bold"
                 >
-                  {activeFrame.protocolTag}
+                  {activeFrame.protocolTag} · {frameTotalBytes}B
                 </text>
               </g>
             </g>
@@ -528,17 +561,31 @@ export default function IsometricTopology({
                 className="cursor-pointer group"
               >
                 {(isActive || isSelected) && (
-                  <ellipse
-                    cx="0"
-                    cy="6"
-                    rx="48"
-                    ry="24"
-                    fill="none"
-                    stroke={isSelected ? "#f59e0b" : accentStyle.hex}
-                    strokeWidth="1.6"
-                    strokeDasharray="4 3"
-                    opacity="0.85"
-                  />
+                  <>
+                    <ellipse
+                      cx="0"
+                      cy="6"
+                      rx="50"
+                      ry="25"
+                      fill="none"
+                      stroke={isSelected ? "#f59e0b" : accentStyle.hex}
+                      strokeWidth="1.6"
+                      strokeDasharray="4 3"
+                      opacity="0.85"
+                    />
+                    {!reducedMotion && (
+                      <ellipse
+                        cx="0"
+                        cy="6"
+                        rx="54"
+                        ry="28"
+                        fill="none"
+                        stroke={isErrorStep ? "#f43f5e" : accentStyle.hex}
+                        strokeWidth="1.2"
+                        className="animate-node-pulse"
+                      />
+                    )}
+                  </>
                 )}
 
                 {renderIsometricIcon(node.kind, isActive || isSelected)}
