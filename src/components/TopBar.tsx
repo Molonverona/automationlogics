@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Building2,
+  Calculator,
+  Compass,
   GitCompare,
   Keyboard,
   Maximize2,
@@ -32,6 +34,8 @@ interface TopBarProps {
   onToggleMobileDrawer: () => void;
   onToggleDiagramOnly: () => void;
   onToggleCompare: () => void;
+  onOpenPlayground: () => void;
+  onOpenWizard: () => void;
   onOpenSearch: () => void;
   onOpenShortcuts: () => void;
   onOpenAbout: () => void;
@@ -50,6 +54,8 @@ export default function TopBar({
   onToggleMobileDrawer,
   onToggleDiagramOnly,
   onToggleCompare,
+  onOpenPlayground,
+  onOpenWizard,
   onOpenSearch,
   onOpenShortcuts,
   onOpenAbout,
@@ -192,6 +198,30 @@ export default function TopBar({
             <GitCompare className="h-3.5 w-3.5" />
             <span className="hidden sm:inline font-mono-tech text-[10px]">
               {locale === "it" ? "CONFRONTA" : "COMPARE"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPlayground}
+            title={t(UI_TEXT.playgroundButton, locale)}
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium text-[var(--bp-text-muted)] hover:text-blue-500 transition-colors"
+          >
+            <Calculator className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline font-mono-tech text-[10px]">
+              {locale === "it" ? "CALCOLATORI" : "CALCULATORS"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenWizard}
+            title={t(UI_TEXT.wizardButton, locale)}
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium text-[var(--bp-text-muted)] hover:text-emerald-500 transition-colors"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline font-mono-tech text-[10px]">
+              WIZARD
             </span>
           </button>
 

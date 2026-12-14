@@ -24,6 +24,8 @@ import SearchModal from "./SearchModal";
 import ShortcutsModal from "./ShortcutsModal";
 import StepCaption from "./StepCaption";
 import WelcomeModal from "./WelcomeModal";
+import ProtocolPlaygroundModal from "./ProtocolPlaygroundModal";
+import ProtocolWizardModal from "./ProtocolWizardModal";
 
 type CanvasView = "topology" | "sequence";
 type MobileTab = "explain" | "packets" | "specs";
@@ -49,6 +51,11 @@ export default function ProtocolExplorer() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [diagramOnly, setDiagramOnly] = useState<boolean>(false);
   const [showCompare, setShowCompare] = useState<boolean>(false);
+  const [comparePinnedIds, setComparePinnedIds] = useState<string[] | undefined>(
+    undefined,
+  );
+  const [playgroundOpen, setPlaygroundOpen] = useState<boolean>(false);
+  const [wizardOpen, setWizardOpen] = useState<boolean>(false);
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(false);
@@ -342,13 +349,22 @@ export default function ProtocolExplorer() {
       if (e.key === "Escape") {
         if (searchOpen) setSearchOpen(false);
         else if (shortcutsOpen) setShortcutsOpen(false);
+        else if (playgroundOpen) setPlaygroundOpen(false);
+        else if (wizardOpen) setWizardOpen(false);
         else if (welcomeOpen) handleCloseWelcome();
         else if (inspectedFrameId) setInspectedFrameId(null);
         else if (showCompare) setShowCompare(false);
         return;
       }
 
-      if (searchOpen || shortcutsOpen || welcomeOpen) return;
+      if (
+        searchOpen ||
+        shortcutsOpen ||
+        welcomeOpen ||
+        playgroundOpen ||
+        wizardOpen
+      )
+        return;
 
       switch (e.key) {
         case "/":
@@ -389,6 +405,14 @@ export default function ProtocolExplorer() {
         case "C":
           setShowCompare((c) => !c);
           break;
+        case "p":
+        case "P":
+          setPlaygroundOpen(true);
+          break;
+        case "w":
+        case "W":
+          setWizardOpen(true);
+          break;
         case "t":
         case "T":
           setTheme((th) => (th === "dark" ? "light" : "dark"));
@@ -405,6 +429,8 @@ export default function ProtocolExplorer() {
     searchOpen,
     shortcutsOpen,
     welcomeOpen,
+    playgroundOpen,
+    wizardOpen,
     inspectedFrameId,
     inspectedFrame,
     showCompare,
@@ -526,6 +552,8 @@ export default function ProtocolExplorer() {
         onToggleMobileDrawer={() => setMobileDrawerOpen((o) => !o)}
         onToggleDiagramOnly={() => setDiagramOnly((d) => !d)}
         onToggleCompare={() => setShowCompare((c) => !c)}
+        onOpenPlayground={() => setPlaygroundOpen(true)}
+        onOpenWizard={() => setWizardOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenAbout={() => setWelcomeOpen(true)}
@@ -536,8 +564,10 @@ export default function ProtocolExplorer() {
           <CompareMatrix
             protocols={PROTOCOLS}
             selectedProtocolId={protocol.id}
+            initialPinnedIds={comparePinnedIds}
             locale={locale}
             onSelectProtocol={(id) => selectProtocol(id, 0)}
+            onOpenWizard={() => setWizardOpen(true)}
             onClose={() => setShowCompare(false)}
           />
         </main>
@@ -587,6 +617,7 @@ export default function ProtocolExplorer() {
                       locale={locale}
                       onChangeMode={setDetailsMode}
                       onInspectFrame={(fid) => setInspectedFrameId(fid)}
+                      onOpenPlayground={() => setPlaygroundOpen(true)}
                       onOpenCompare={() => setShowCompare(true)}
                       onNextProtocol={handleNextProtocol}
                     />
@@ -706,6 +737,7 @@ export default function ProtocolExplorer() {
                         hideModeSwitch
                         onChangeMode={setDetailsMode}
                         onInspectFrame={(fid) => setInspectedFrameId(fid)}
+                        onOpenPlayground={() => setPlaygroundOpen(true)}
                         onOpenCompare={() => setShowCompare(true)}
                         onNextProtocol={handleNextProtocol}
                       />
@@ -738,6 +770,26 @@ export default function ProtocolExplorer() {
         locale={locale}
         onClose={handleCloseWelcome}
         onQuickStart={(id) => selectProtocol(id, 0)}
+      />
+
+      <ProtocolPlaygroundModal
+        isOpen={playgroundOpen}
+        initialProtocolId={protocol.id}
+        locale={locale}
+        onClose={() => setPlaygroundOpen(false)}
+        onSelectProtocol={(id) => selectProtocol(id, 0)}
+      />
+
+      <ProtocolWizardModal
+        isOpen={wizardOpen}
+        protocols={PROTOCOLS}
+        locale={locale}
+        onClose={() => setWizardOpen(false)}
+        onSelectProtocol={(id) => selectProtocol(id, 0)}
+        onCompareTop3={(ids) => {
+          setComparePinnedIds(ids);
+          setShowCompare(true);
+        }}
       />
     </div>
   );

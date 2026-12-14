@@ -40,6 +40,8 @@ export default function ShortcutsModal({
       items: [
         { k: "V", d: locale === "it" ? "Cambia Topologia / Sequenza" : "Switch Topology / Sequence" },
         { k: "C", d: locale === "it" ? "Apri Matrice di Confronto" : "Toggle Compare Matrix" },
+        { k: "P", d: locale === "it" ? "Apri Calcolatori Live (CRC, KNX, DALI, LoRa)" : "Open Live Protocol Calculators" },
+        { k: "W", d: locale === "it" ? "Apri Wizard di scelta protocollo" : "Open Protocol Selection Wizard" },
         { k: "L", d: locale === "it" ? "Mostra/nascondi sidebar" : "Toggle sidebar" },
         { k: "D", d: locale === "it" ? "Modalità Solo Diagramma" : "Diagram-only mode" },
         { k: "T", d: locale === "it" ? "Tema Scuro / Chiaro" : "Dark / Light theme" },

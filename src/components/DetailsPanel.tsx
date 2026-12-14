@@ -4,6 +4,7 @@ import React from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Calculator,
   CheckCircle2,
   GitCompare,
   Layers,
@@ -32,6 +33,7 @@ interface DetailsPanelProps {
   hideModeSwitch?: boolean;
   onChangeMode: (mode: DetailsMode) => void;
   onInspectFrame: (frameId: string) => void;
+  onOpenPlayground: () => void;
   onOpenCompare: () => void;
   onNextProtocol: () => void;
 }
@@ -46,6 +48,7 @@ export default function DetailsPanel({
   hideModeSwitch = false,
   onChangeMode,
   onInspectFrame,
+  onOpenPlayground,
   onOpenCompare,
   onNextProtocol,
 }: DetailsPanelProps) {
@@ -187,6 +190,17 @@ export default function DetailsPanel({
               </p>
             </div>
 
+            <button
+              type="button"
+              onClick={onOpenPlayground}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-500/45 bg-blue-600/12 px-3 py-2 font-mono-tech text-[11px] font-bold text-blue-500 hover:bg-[#2563eb] hover:text-white transition-colors"
+            >
+              <Calculator className="h-3.5 w-3.5" />
+              {locale === "it"
+                ? `Calcolatore Live per ${protocol.shortName}`
+                : `Live Calculator for ${protocol.shortName}`}
+            </button>
+
             {/* BacsHelp & Giuliano Molon Technical Curation Box */}
             <div className="rounded-lg border border-[var(--bp-border-strong)] bg-[var(--bp-surface-alt)]/70 p-3 text-[11px]">
               <div className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[var(--bp-emerald)]">
@@ -280,6 +294,17 @@ export default function DetailsPanel({
                 </div>
               ))}
             </div>
+
+            <button
+              type="button"
+              onClick={onOpenPlayground}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-500/40 bg-blue-600/10 px-3 py-2 font-mono-tech text-[10.5px] font-bold text-blue-500 hover:bg-[#2563eb] hover:text-white transition-colors"
+            >
+              <Calculator className="h-3.5 w-3.5" />
+              {locale === "it"
+                ? `Calcolatore Live per ${protocol.shortName}`
+                : `Live Calculator for ${protocol.shortName}`}
+            </button>
           </>
         )}
 

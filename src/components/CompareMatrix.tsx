@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { ArrowUpRight, Check, Filter, X } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, Check, Compass, Filter, X } from "lucide-react";
 import type { Locale, ProtocolDefinition } from "@/types/protocol";
 import { DOMAIN_LABELS, UI_TEXT, t } from "@/data/i18n";
 import { SEMANTIC_COLOR_STYLES } from "@/data/protocols";
@@ -11,20 +11,32 @@ import BacsHelpLogo from "./BacsHelpLogo";
 interface CompareMatrixProps {
   protocols: ProtocolDefinition[];
   selectedProtocolId?: string;
+  initialPinnedIds?: string[];
   locale: Locale;
   onSelectProtocol: (protocolId: string) => void;
+  onOpenWizard?: () => void;
   onClose: () => void;
 }
 
 export default function CompareMatrix({
   protocols,
   selectedProtocolId,
+  initialPinnedIds,
   locale,
   onSelectProtocol,
+  onOpenWizard,
   onClose,
 }: CompareMatrixProps) {
   const [domainFilter, setDomainFilter] = useState<DomainFilter>("all");
-  const [pinnedIds, setPinnedIds] = useState<string[]>([]);
+  const [pinnedIds, setPinnedIds] = useState<string[]>(
+    () => initialPinnedIds ?? [],
+  );
+
+  useEffect(() => {
+    if (initialPinnedIds && initialPinnedIds.length > 0) {
+      setPinnedIds(initialPinnedIds);
+    }
+  }, [initialPinnedIds]);
 
   const visibleProtocols = useMemo(() => {
     const base =
@@ -87,6 +99,21 @@ export default function CompareMatrix({
               ),
             )}
           </div>
+
+          {onOpenWizard && (
+            <button
+              type="button"
+              onClick={onOpenWizard}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/12 px-2.5 py-1 font-mono-tech text-[10px] font-bold text-[var(--bp-emerald)] hover:bg-emerald-600 hover:text-white transition-colors"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              <span>
+                {locale === "it"
+                  ? "Non sai quale scegliere? Apri il Wizard →"
+                  : "Not sure? Open Selection Wizard →"}
+              </span>
+            </button>
+          )}
 
           {pinnedIds.length > 0 && (
             <button

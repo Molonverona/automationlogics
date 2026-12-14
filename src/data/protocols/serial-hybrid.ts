@@ -54,6 +54,7 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
       { color: "amber", label: { it: "Richiesta Master", en: "Master Request" } },
       { color: "green", label: { it: "Risposta Slave", en: "Slave Response" } },
       { color: "blue", label: { it: "Scrittura Comando", en: "Write Command" } },
+      { color: "rose", label: { it: "Eccezione / Errore", en: "Exception / Error" } },
     ],
     frames: [
       {
@@ -248,6 +249,53 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "mbrtu-5",
+        no: 5,
+        time: "0.088s",
+        fromNodeId: "meter",
+        toNodeId: "plc",
+        sourceLabel: "Slave 01 (Meter)",
+        destLabel: "Master (PLC)",
+        protocolTag: "EXCEPTION",
+        messageTitle: "Exception FC 0x83 (Code 02 Illegal Address)",
+        info: { it: "FC 0x83 (0x03+0x80) · Exc 0x02 Illegal Data Address su Reg 40999", en: "FC 0x83 (0x03+0x80) · Exc 0x02 Illegal Data Address on Reg 40999" },
+        color: "rose",
+        vantagePoint: { it: "Risposta d'eccezione per registro inesistente", en: "Exception reply for unmapped register" },
+        layers: [
+          {
+            id: "addr",
+            name: "RTU Address",
+            color: "blue",
+            bytes: [0x01],
+            summary: "1 byte",
+            fields: [
+              { name: { it: "Indirizzo Slave", en: "Slave Address" }, value: "0x01", description: { it: "Il frame è integro (CRC ok), quindi lo Slave risponde segnalando l'errore logico.", en: "CRC was valid, so Slave 1 replies explicitly with a logical exception." } },
+            ],
+          },
+          {
+            id: "exc",
+            name: "Exception PDU",
+            color: "rose",
+            bytes: [0x83, 0x02],
+            summary: "2 bytes",
+            fields: [
+              { name: { it: "Error Function Code", en: "Error Function Code" }, value: "0x83 (0x03 | 0x80)", description: { it: "Il Bit 7 alzato (+0x80) trasforma FC 03 in risposta di eccezione 0x83.", en: "Setting MSB (+0x80) turns FC 03 into exception 0x83." } },
+              { name: { it: "Exception Code", en: "Exception Code" }, value: "0x02 (Illegal Data Address)", description: { it: "01=Funzione non supportata, 02=Registro inesistente, 03=Valore fuori range, 04=Guasto Slave. Se invece il CRC è corrotto (cavi A/B invertiti o no 120 Ω), lo Slave tace → Timeout!", en: "01=Illegal Function, 02=Illegal Address, 03=Illegal Value, 04=Device Failure. On bad CRC, Slave stays silent → Timeout!" } },
+            ],
+          },
+          {
+            id: "crc",
+            name: "CRC-16",
+            color: "green",
+            bytes: [0xc0, 0xf1],
+            summary: "2 bytes",
+            fields: [
+              { name: { it: "Checksum CRC-16", en: "CRC-16 Checksum" }, value: "0xF1C0 (LE: C0 F1)", description: { it: "CRC-16/MODBUS esatto calcolato su 01 83 02.", en: "Exact CRC-16/MODBUS over 01 83 02." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -318,9 +366,26 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
           { label: { it: "Affidabilità", en: "Reliability" }, value: "CRC verificato" },
         ],
       },
+      {
+        id: "mbrtu-s5",
+        title: { it: "Diagnostica: Eccezione 0x83 vs Timeout CRC", en: "Diagnostics: Exception 0x83 vs CRC Timeout" },
+        subtitle: { it: "Bit 7 alzato (+0x80) o silenzio sulla linea", en: "MSB set (+0x80) vs silent RS-485 timeout" },
+        explanation: {
+          it: "Se il PLC chiede un registro sbagliato (es. offset +1 tra base-0 e 40001), lo Slave risponde 5 byte con FC + 0x80 (0x83) ed Exception 0x02. Se invece mancano i 120 Ω o A/B sono invertiti, il CRC fallisce e lo Slave non risponde affatto (Timeout).",
+          en: "Querying an unmapped address (classic 0-based vs 40001 off-by-one) returns a 5-byte frame with FC+0x80 (0x83) and Exception 0x02. Conversely, swapped A/B wires or missing 120 Ω corrupt CRC, causing total silence (Timeout).",
+        },
+        activeFrameId: "mbrtu-5",
+        activeNodeIds: ["meter", "plc"],
+        activeLinkIds: ["bus-1"],
+        callout: { nodeId: "meter", text: "EXC 0x83 · ADDR!" },
+        keyFacts: [
+          { label: { it: "Exception 02", en: "Exception 02" }, value: "Offset registro errato" },
+          { label: { it: "Timeout muto", en: "Silent Timeout" }, value: "Cerca A/B, baud o 120 Ω" },
+        ],
+      },
     ],
     completionMetrics: [
-      { label: { it: "Frame scambiati", en: "Frames" }, value: "4 (2 cicli)" },
+      { label: { it: "Frame scambiati", en: "Frames" }, value: "5 (incl. Exception)" },
       { label: { it: "Tempo totale", en: "Total Time" }, value: "59 ms" },
       { label: { it: "Livello fisico", en: "Physical Layer" }, value: "RS-485 120 Ω" },
       { label: { it: "Sicurezza", en: "Security" }, value: "Nessuna (in chiaro)" },
@@ -383,6 +448,7 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
       { color: "blue", label: { it: "Richiesta MBAP", en: "MBAP Request" } },
       { color: "cyan", label: { it: "Risposta Server", en: "Server Response" } },
       { color: "purple", label: { it: "Instradamento Unit ID", en: "Unit ID Routing" } },
+      { color: "rose", label: { it: "Errore Gateway 0x0B", en: "Gateway Error 0x0B" } },
     ],
     frames: [
       {
@@ -539,6 +605,43 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "mbtcp-5",
+        no: 5,
+        time: "0.520s",
+        fromNodeId: "gw",
+        toNodeId: "scada",
+        pathNodeIds: ["gw", "sw", "scada"],
+        sourceLabel: "Gateway (.60)",
+        destLabel: "SCADA (.10)",
+        protocolTag: "EXC 0x0B",
+        messageTitle: "Gateway Target Failed to Respond (0x0B)",
+        info: { it: "TxID=0x001B · Unit=0x05 · FC 0x83 Exc 0x0B (Slave RS-485 muto!)", en: "TxID=0x001B · Unit=0x05 · FC 0x83 Exc 0x0B (RS-485 slave offline!)" },
+        color: "rose",
+        vantagePoint: { it: "Il Gateway TCP risponde per conto dello Slave seriale assente", en: "TCP Gateway reports serial slave timeout" },
+        layers: [
+          {
+            id: "mbap",
+            name: "MBAP Header",
+            color: "purple",
+            bytes: [0x00, 0x1b, 0x00, 0x00, 0x00, 0x03, 0x05],
+            summary: "7 bytes (Len = 3)",
+            fields: [
+              { name: { it: "TxID + Unit ID", en: "TxID + Unit ID" }, value: "0x001B · Unit 0x05", description: { it: "La rete Ethernet verso il Gateway funziona perfettamente: il problema è a valle sul cavo RS-485!", en: "Ethernet to the Gateway is healthy; the fault lies downstream on RS-485!" } },
+            ],
+          },
+          {
+            id: "exc",
+            name: "Gateway Exception PDU",
+            color: "rose",
+            bytes: [0x83, 0x0b],
+            summary: "2 bytes",
+            fields: [
+              { name: { it: "Exception 0x0B", en: "Exception 0x0B" }, value: "Gateway Target Device Failed to Respond", description: { it: "Codice preziosissimo in cantiere: evita che il socket TCP vada in timeout distinguendo guasto IP da guasto seriale.", en: "Invaluable field diagnostic code separating IP failure from RS-485 slave timeout." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -609,6 +712,23 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
           { label: { it: "Vantaggio", en: "Benefit" }, value: "1 IP gestisce N slave seriali" },
         ],
       },
+      {
+        id: "mbtcp-s5",
+        title: { it: "Diagnostica Gateway: Eccezione 0x0B", en: "Gateway Diagnostics: Exception 0x0B" },
+        subtitle: { it: "Rete IP OK, Slave RS-485 offline", en: "IP healthy, downstream RS-485 slave silent" },
+        explanation: {
+          it: "Se lo Slave 5 sul bus RS-485 è spento o scollegato, dopo 500 ms il Gateway restituisce immediatamente Exception 0x0B su TCP: lo SCADA capisce subito che il gateway è vivo e il guasto è solo sul dispositivo seriale 5.",
+          en: "If RS-485 Slave 5 fails to answer within 500 ms, the Gateway returns Exception 0x0B over TCP so SCADA immediately pinpoints the downstream serial device without dropping the TCP socket.",
+        },
+        activeFrameId: "mbtcp-5",
+        activeNodeIds: ["gw", "sw", "scada"],
+        activeLinkIds: ["l1", "l3"],
+        callout: { nodeId: "gw", text: "EXC 0x0B (SLAVE 5)" },
+        keyFacts: [
+          { label: { it: "Exc 0x0A / 0x0B", en: "Exc 0x0A / 0x0B" }, value: "Path Unavailable / No Reply" },
+          { label: { it: "Filtro Wireshark", en: "Wireshark Filter" }, value: "mbtcp && modbus.exception_code" },
+        ],
+      },
     ],
     completionMetrics: [
       { label: { it: "Porta IANA", en: "IANA Port" }, value: "TCP 502" },
@@ -674,6 +794,7 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
       { color: "purple", label: { it: "SUBSCRIBE", en: "SUBSCRIBE" } },
       { color: "amber", label: { it: "PUBLISH (QoS 1)", en: "PUBLISH (QoS 1)" } },
       { color: "cyan", label: { it: "PUBACK", en: "PUBACK" } },
+      { color: "rose", label: { it: "Last Will (LWT Offline)", en: "Last Will (LWT Offline)" } },
     ],
     frames: [
       {
@@ -816,6 +937,43 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "mqtt-5",
+        no: 5,
+        time: "90.120s",
+        fromNodeId: "broker",
+        toNodeId: "scada",
+        sourceLabel: "Broker (LWT Engine)",
+        destLabel: "BacsHelp Cloud & DB",
+        protocolTag: "MQTT LWT",
+        messageTitle: "Last Will Publish (plant/vr/status = OFFLINE)",
+        info: { it: "Timeout 1.5× KeepAlive (90s) · Broker pubblica LWT Retain=1", en: "1.5× KeepAlive timeout (90s) · Broker emits retained LWT" },
+        color: "rose",
+        vantagePoint: { it: "Generato automaticamente dal Broker alla caduta SIM/rete", en: "Auto-emitted by Broker upon ungraceful disconnect" },
+        layers: [
+          {
+            id: "fix",
+            name: "Fixed Header (Retain=1)",
+            color: "rose",
+            bytes: [0x33, 0x22],
+            summary: "2 bytes (QoS 1, Retain)",
+            fields: [
+              { name: { it: "Flags", en: "Flags" }, value: "0x33 (PUBLISH · QoS 1 · Retain=1)", description: { it: "Retain=1 fa sì che anche chi apre la dashboard dopo ore veda subito che il sito è offline!", en: "Retain=1 ensures late-joining dashboards immediately see the offline alarm." } },
+            ],
+          },
+          {
+            id: "lwt",
+            name: "LWT Topic + Payload",
+            color: "amber",
+            bytes: [0x00, 0x0f, 0x70, 0x6c, 0x61, 0x6e, 0x74, 0x2f, 0x76, 0x72, 0x2f, 0x73, 0x74, 0x61, 0x74, 0x75, 0x73, 0x00, 0x08, 0x7b, 0x22, 0x6f, 0x6b, 0x22, 0x3a, 0x30, 0x7d],
+            summary: "27 bytes",
+            fields: [
+              { name: { it: "Will Topic", en: "Will Topic" }, value: "plant/vr/status", description: { it: "Depositato nel Broker durante il CONNECT iniziale.", en: "Registered inside the Broker during the initial CONNECT packet." } },
+              { name: { it: "Will Payload", en: "Will Payload" }, value: "{\"ok\":0}", description: { it: "Meccanismo nativo di watchdog senza bisogno di ping dallo SCADA.", en: "Built-in connection watchdog without SCADA polling." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -886,6 +1044,23 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
           { label: { it: "Standard OT", en: "OT Standard" }, value: "Sparkplug B su MQTT" },
         ],
       },
+      {
+        id: "mqtt-s5",
+        title: { it: "Caduta Rete & Last Will (LWT)", en: "Link Loss & Last Will (LWT)" },
+        subtitle: { it: "Allarme automatico dopo 1.5× KeepAlive", en: "Automatic offline alarm at 1.5× KeepAlive" },
+        explanation: {
+          it: "Se al gateway salta la corrente o la SIM 4G cade senza inviare DISCONNECT, trascorsi 90 s (1.5 × 60 s KeepAlive) il Broker pubblica da solo il 'testamento' LWT con flag Retain=1 per avvisare la supervisione.",
+          en: "If the field gateway loses power or cellular link without sending DISCONNECT, after 90 s (1.5× KeepAlive) the Broker automatically publishes its retained Last Will message.",
+        },
+        activeFrameId: "mqtt-5",
+        activeNodeIds: ["broker", "scada", "db"],
+        activeLinkIds: ["l2", "l3"],
+        callout: { nodeId: "broker", text: "LWT: SITE OFFLINE!" },
+        keyFacts: [
+          { label: { it: "Timeout LWT", en: "LWT Trigger" }, value: "1.5 × KeepAlive (90 s)" },
+          { label: { it: "Errore tipico", en: "Classic Bug" }, value: "ClientID duplicato = kick loop!" },
+        ],
+      },
     ],
     completionMetrics: [
       { label: { it: "Porte", en: "Ports" }, value: "1883 / 8883 TLS" },
@@ -949,6 +1124,7 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
       { color: "blue", label: { it: "Browse Address Space", en: "Browse Address Space" } },
       { color: "purple", label: { it: "CreateSubscription", en: "CreateSubscription" } },
       { color: "cyan", label: { it: "Publish Notifica", en: "Publish Notification" } },
+      { color: "rose", label: { it: "ServiceFault / BadCert", en: "ServiceFault / BadCert" } },
     ],
     frames: [
       {
@@ -1071,6 +1247,34 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "opc-5",
+        no: 5,
+        time: "0.850s",
+        fromNodeId: "plc",
+        toNodeId: "mes",
+        pathNodeIds: ["plc", "fw", "mes"],
+        sourceLabel: "PLC UA Server",
+        destLabel: "Untrusted Client",
+        protocolTag: "UA FAULT",
+        messageTitle: "ERR / ServiceFault (BadCertificateUntrusted)",
+        info: { it: "StatusCode 0x801A0000 (BadCertificateUntrusted) · Accesso bloccato", en: "StatusCode 0x801A0000 (BadCertificateUntrusted) · Rejected" },
+        color: "rose",
+        vantagePoint: { it: "Rifiuto PKI del Server OPC UA", en: "OPC UA Server PKI rejection" },
+        layers: [
+          {
+            id: "err",
+            name: "UA Error Chunk ('ERRF')",
+            color: "rose",
+            bytes: [0x45, 0x52, 0x52, 0x46, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1a, 0x80, 0x00, 0x00, 0x00, 0x00],
+            summary: "16 bytes",
+            fields: [
+              { name: { it: "Message Type", en: "Message Type" }, value: "'ERRF' (Error Final)", description: { it: "Interrompe immediatamente l'apertura del canale sicuro.", en: "Immediately aborts SecureChannel establishment." } },
+              { name: { it: "StatusCode", en: "StatusCode" }, value: "0x801A0000 (BadCertificateUntrusted)", description: { it: "Causa #1 di blocco in commissioning OPC UA: bisogna spostare il certificato client da 'Rejected' a 'Trusted' sul PLC (e sincronizzare l'orologio NTP!).", en: "Top OPC UA commissioning issue: move client cert from Rejected to Trusted store on PLC and check NTP clock sync!" } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -1139,6 +1343,23 @@ export const SERIAL_HYBRID_PROTOCOLS: ProtocolDefinition[] = [
         keyFacts: [
           { label: { it: "Qualità", en: "Quality" }, value: "StatusCode Good" },
           { label: { it: "Ecosistema", en: "Ecosystem" }, value: "Companion Specs (Euromap, PackML)" },
+        ],
+      },
+      {
+        id: "opc-s5",
+        title: { it: "Diagnostica PKI: BadCertificateUntrusted", en: "PKI Diagnostics: BadCertificateUntrusted" },
+        subtitle: { it: "Certificati Rejected & orologio NTP sfasato", en: "Rejected store & NTP clock skew" },
+        explanation: {
+          it: "Se un nuovo client prova a connettersi, il PLC risponde ERRF 0x801A0000 finché il tecnico non approva il certificato nella Trust List (o se l'orologio del PLC è rimasto al 1970 invalidando le date X.509!).",
+          en: "When an unknown client connects, the PLC returns ERRF 0x801A0000 until an engineer approves the certificate in the PLC Trust List (or fixes unsynced NTP clocks!).",
+        },
+        activeFrameId: "opc-5",
+        activeNodeIds: ["plc", "fw", "mes"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "plc", text: "0x801A0000 CERT!" },
+        keyFacts: [
+          { label: { it: "Codice errore", en: "StatusCode" }, value: "0x801A0000 Untrusted" },
+          { label: { it: "Check rapido", en: "Field Check" }, value: "Trust List + NTP + URI SAN" },
         ],
       },
     ],

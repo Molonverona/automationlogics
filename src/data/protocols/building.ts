@@ -54,6 +54,7 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
       { color: "purple", label: { it: "Gestione Token / PFM", en: "Token / Poll For Master" } },
       { color: "amber", label: { it: "BACnet ReadProperty", en: "BACnet ReadProperty" } },
       { color: "green", label: { it: "Complex-ACK Risposta", en: "Complex-ACK Reply" } },
+      { color: "rose", label: { it: "Reply Postponed / Token Loss", en: "Reply Postponed / Token Loss" } },
     ],
     frames: [
       {
@@ -184,6 +185,34 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "bmstp-5",
+        no: 5,
+        time: "0.041s",
+        fromNodeId: "vav2",
+        toNodeId: "rtr",
+        pathNodeIds: ["vav2", "vav1", "rtr"],
+        sourceLabel: "FCU #2 (MAC 2)",
+        destLabel: "Router (MAC 0)",
+        protocolTag: "MS/TP DIAG",
+        messageTitle: "Reply Postponed (0x07) & Token Loss Alert",
+        info: { it: "Frame Type 0x07 · T_reply_delay > 250 ms · Rischio Token Loss / MAC duplicato", en: "Frame Type 0x07 · T_reply_delay > 250 ms · Token Loss / Duplicate MAC risk" },
+        color: "rose",
+        vantagePoint: { it: "Diagnostica RS-485: ritardo CPU o conflitto Token", en: "RS-485 diagnostics: slow MCU or Token conflict" },
+        layers: [
+          {
+            id: "postponed",
+            name: "MS/TP Reply Postponed (0x07)",
+            color: "rose",
+            bytes: [0x55, 0xff, 0x07, 0x00, 0x02, 0x00, 0x00, 0x5e],
+            summary: "8 bytes (CRC-8 0x5E)",
+            fields: [
+              { name: { it: "Frame Type", en: "Frame Type" }, value: "0x07 (Reply Postponed)", description: { it: "Inviato entro 250 ms (T_reply_delay) quando il DDC è lento a costruire l'APDU: libera subito il Token senza bloccare il bus.", en: "Sent before T_reply_delay (250 ms) expires when the MCU needs extra time to prepare the APDU, freeing the Token." } },
+              { name: { it: "Header CRC-8", en: "Header CRC-8" }, value: "0x5E (ASHRAE 135 G.1)", description: { it: "Se CRC-8 fallisce per inversione A/B, assenza 3° filo GND o MAC duplicato, scatta T_no_token (500 ms) e rigenerazione anello.", en: "If CRC-8 fails due to A/B swap, missing signal reference, or duplicate MAC, T_no_token (500 ms) triggers ring recovery." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -254,6 +283,23 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           { label: { it: "Routing", en: "Routing" }, value: "Nativo verso BACnet/IP" },
         ],
       },
+      {
+        id: "bmstp-s5",
+        title: { it: "Diagnostica: Reply Postponed & Perdita Token", en: "Diagnostics: Reply Postponed & Token Loss" },
+        subtitle: { it: "MAC duplicati, T_no_token (500 ms) e Max_Master", en: "Duplicate MACs, T_no_token (500 ms) & Max_Master" },
+        explanation: {
+          it: "Se un regolatore non riesce a preparare la risposta entro 250 ms (T_reply_delay), invia Reply Postponed (0x07) per non bloccare il Token. In cantiere i 3 guasti tipici MS/TP sono: MAC duplicati (doppio Token e collisioni CRC), baudrate misti (38.4k vs 76.8k) e Max_Master lasciato a 127 su pochi nodi (timeout continui durante i Poll For Master).",
+          en: "If a controller cannot build its APDU within 250 ms (T_reply_delay), it emits Reply Postponed (0x07) so the Token keeps moving. Top field faults: duplicate MACs spawning two Tokens, mixed baudrates, and leaving Max_Master=127 on small trunks.",
+        },
+        activeFrameId: "bmstp-5",
+        activeNodeIds: ["vav2", "vav1", "rtr"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "vav2", text: "POSTPONED 0x07" },
+        keyFacts: [
+          { label: { it: "T_reply_delay", en: "T_reply_delay" }, value: "Max 250 ms (altrimenti 0x07)" },
+          { label: { it: "T_no_token", en: "T_no_token" }, value: "500 ms → rigenerazione anello" },
+        ],
+      },
     ],
     completionMetrics: [
       { label: { it: "Preamble MS/TP", en: "Preamble" }, value: "0x55 0xFF" },
@@ -319,6 +365,7 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
       { color: "blue", label: { it: "BVLC Forwarded-NPDU", en: "BVLC Forwarded-NPDU" } },
       { color: "amber", label: { it: "SubscribeCOV / Read", en: "SubscribeCOV / Read" } },
       { color: "green", label: { it: "COV Notification", en: "COV Notification" } },
+      { color: "rose", label: { it: "BACnet-Error / Priority Array", en: "BACnet-Error / Priority Array" } },
     ],
     frames: [
       {
@@ -441,6 +488,44 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "bip-5",
+        no: 5,
+        time: "0.042s",
+        fromNodeId: "ddc",
+        toNodeId: "bms",
+        pathNodeIds: ["ddc", "bbmd", "bms"],
+        sourceLabel: "DDC 1001 (.2.50)",
+        destLabel: "BMS (.1.10)",
+        protocolTag: "BACNET ERR",
+        messageTitle: "BACnet-Error PDU (Write-Access-Denied · Code 40)",
+        info: { it: "PDU 0x50 · WriteProperty (0x0F) rifiutata · Class=Property (2), Code=Write-Access-Denied (40)", en: "PDU 0x50 · WriteProperty (0x0F) rejected · Class=Property (2), Code=Write-Access-Denied (40)" },
+        color: "rose",
+        vantagePoint: { it: "Rifiuto scrittura o conflitto Priority_Array", en: "Write rejection or Priority_Array override" },
+        layers: [
+          {
+            id: "bvlc",
+            name: "BVLC Original-Unicast",
+            color: "blue",
+            bytes: [0x81, 0x0a, 0x00, 0x0d],
+            summary: "4 bytes (Len = 13)",
+            fields: [
+              { name: { it: "Function", en: "Function" }, value: "0x0A (Original-Unicast-NPDU)", description: { it: "Risposta unicast diretta dal DDC al supervisore BMS su UDP 47808.", en: "Direct unicast UDP 47808 reply from DDC to BMS." } },
+            ],
+          },
+          {
+            id: "err",
+            name: "NPDU + BACnet-Error APDU",
+            color: "rose",
+            bytes: [0x01, 0x00, 0x50, 0x09, 0x0f, 0x91, 0x02, 0x91, 0x28],
+            summary: "9 bytes",
+            fields: [
+              { name: { it: "PDU Type + InvokeID", en: "PDU Type + InvokeID" }, value: "0x50 (Error-PDU) · InvokeID 9", description: { it: "Segnala il fallimento del servizio WriteProperty (0x0F).", en: "Signals failure of Confirmed WriteProperty (0x0F)." } },
+              { name: { it: "Class / Code", en: "Class / Code" }, value: "Property (2) / Write-Access-Denied (0x28 = 40)", description: { it: "L'oggetto è sola lettura (es. AI senza Out-Of-Service=TRUE) oppure bloccato da una priorità superiore nella Priority_Array (1–16).", en: "Point is read-only (AI with Out-Of-Service=FALSE) or locked at a higher slot in the 16-level Priority_Array." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -511,6 +596,23 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           { label: { it: "Evoluzione", en: "Next Gen" }, value: "BACnet/SC (WebSocket + TLS)" },
         ],
       },
+      {
+        id: "bip-s5",
+        title: { it: "Diagnostica: BACnet-Error, Priority Array & BBMD", en: "Diagnostics: BACnet-Error, Priority Array & BBMD" },
+        subtitle: { it: "Write-Access-Denied (40) e conflitti Priorità 1–16", en: "Write-Access-Denied (40) & Priority 1–16 conflicts" },
+        explanation: {
+          it: "Se il BMS tenta di forzare un ingresso fisico senza prima attivare Out_Of_Service, il DDC risponde con BACnet-Error (Write-Access-Denied). Altra trappola classica: scrivere a Priorità 16 (schedulatore) mentre lo slot Priorità 8 (Manual Operator) non è stato rilasciato con NULL! Sulla rete IP, due BBMD nella stessa subnet causano tempeste broadcast, mentre zero BBMD bloccano i Who-Is tra VLAN.",
+          en: "Writing a physical AI without setting Out_Of_Service=TRUE triggers BACnet-Error (Write-Access-Denied). Another classic pitfall: writing at Priority 16 while Priority 8 (Manual Override) still holds a non-NULL value, or missing/duplicate BBMDs across VLANs.",
+        },
+        activeFrameId: "bip-5",
+        activeNodeIds: ["ddc", "bbmd", "bms"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "ddc", text: "ERR 40 · PRIO 8" },
+        keyFacts: [
+          { label: { it: "Priority Array", en: "Priority Array" }, value: "16 livelli (1=Emergenza, 8=Man, 16=Sched)" },
+          { label: { it: "Rilascio comando", en: "Relinquish" }, value: "Scrivere Tag NULL nello slot" },
+        ],
+      },
     ],
     completionMetrics: [
       { label: { it: "Porta UDP", en: "UDP Port" }, value: "47808 (0xBAC0)" },
@@ -572,7 +674,8 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
     legend: [
       { color: "green", label: { it: "Telegramma GroupValueWrite", en: "GroupValueWrite Telegram" } },
       { color: "cyan", label: { it: "L2 IACK Immediato", en: "Immediate L2 IACK" } },
-      { color: "amber", label: { it: "Risposta Stato", en: "Status Feedback" } },
+      { color: "amber", label: { it: "Stato / Misura DPT 9.001", en: "Status / DPT 9.001 Temp" } },
+      { color: "rose", label: { it: "INAK (0x0C) & Retry R=0", en: "INAK (0x0C) & Retry R=0" } },
     ],
     frames: [
       {
@@ -666,6 +769,80 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "knxtp-4",
+        no: 4,
+        time: "0.120s",
+        fromNodeId: "btn",
+        toNodeId: "act",
+        sourceLabel: "Sonda/Pulsante 1.1.10",
+        destLabel: "Gruppo Clima 1/4/1",
+        protocolTag: "KNX DPT 9",
+        messageTitle: "GroupValueResponse (DPT 9.001 = 21.50 °C)",
+        info: { it: "Src 1.1.10 → GA 1/4/1 · Float16 DPT 9.001 (0x0C 0x33 = 21.50 °C) · BCC 0xC9", en: "Src 1.1.10 → GA 1/4/1 · 2-byte Float16 DPT 9.001 (0x0C 0x33 = 21.50 °C)" },
+        color: "amber",
+        vantagePoint: { it: "Misura analogica standardizzata KNX EIS5", en: "Standardized KNX 2-byte Float16 temperature" },
+        layers: [
+          {
+            id: "hdr9",
+            name: "Control + Src 1.1.10 + GA 1/4/1",
+            color: "blue",
+            bytes: [0xbc, 0x11, 0x0a, 0x0c, 0x01, 0xe3],
+            summary: "6 bytes",
+            fields: [
+              { name: { it: "GA 1/4/1 (0x0C01)", en: "GA 1/4/1 (0x0C01)" }, value: "Main 1 / Mid 4 / Sub 1", description: { it: "Codifica a 3 livelli su 16 bit: 5 bit Main + 3 bit Middle + 8 bit Sub.", en: "16-bit 3-level group encoding: 5-bit Main + 3-bit Middle + 8-bit Sub." } },
+              { name: { it: "NPDU Byte (0xE3)", en: "NPDU Byte (0xE3)" }, value: "Group=1 · HopCount=6 · Len=3", description: { it: "HopCount=6 evita loop infiniti attraverso gli accoppiatori di linea.", en: "HopCount=6 prevents infinite loops across line couplers." } },
+            ],
+          },
+          {
+            id: "dpt9",
+            name: "APCI Response + DPT 9.001 + BCC",
+            color: "amber",
+            bytes: [0x00, 0x40, 0x0c, 0x33, 0xc9],
+            summary: "5 bytes",
+            fields: [
+              { name: { it: "DPT 9.001 (0x0C 0x33)", en: "DPT 9.001 (0x0C 0x33)" }, value: "21.50 °C (M=1075, E=1 → 0.01×1075×2¹)", description: { it: "Float a 16 bit standard KNX per temperatura, lux, umidità e CO₂.", en: "KNX 16-bit float used universally for temperature, lux, humidity & CO₂." } },
+              { name: { it: "BCC Checksum", en: "BCC Checksum" }, value: "0xC9 (Parità dispari longitudinale)", description: { it: "Complemento XOR esatto di tutti i 10 byte precedenti.", en: "Exact bitwise NOT of XOR across all 10 preceding bytes." } },
+            ],
+          },
+        ],
+      },
+      {
+        id: "knxtp-5",
+        no: 5,
+        time: "0.142s",
+        fromNodeId: "act",
+        toNodeId: "btn",
+        sourceLabel: "Attuatore 1.1.20",
+        destLabel: "Pulsante 1.1.10",
+        protocolTag: "KNX DIAG",
+        messageTitle: "INAK (0x0C) + Ritrasmissione con Repeat R=0 (0x9C)",
+        info: { it: "Errore parità/caduta <21V → INAK 0x0C · Il mittente ripete con Control=0x9C (R=0)", en: "Parity error/<21V drop → INAK 0x0C · Sender retries with Control=0x9C (R=0)" },
+        color: "rose",
+        vantagePoint: { it: "Recupero errore hardware sul doppino TP1", en: "Hardware error recovery on TP1 bus" },
+        layers: [
+          {
+            id: "inak",
+            name: "KNX L2 Negative ACK",
+            color: "rose",
+            bytes: [0x0c],
+            summary: "1 byte (INAK)",
+            fields: [
+              { name: { it: "Codici L2 KNX", en: "KNX L2 ACK Codes" }, value: "0x0C = INAK · 0xC0 = BUSY · 0xCC = IACK", description: { it: "Basta un solo nodo che rilevi errore BCC per forzare INAK (bit dominanti) e chiedere la ripetizione immediata!", en: "Any single listening node detecting a BCC error pulls dominant bits to force INAK and trigger immediate retry." } },
+            ],
+          },
+          {
+            id: "retry",
+            name: "Telegramma Ripetuto (Control 0x9C)",
+            color: "amber",
+            bytes: [0x9c, 0x11, 0x0a, 0x0a, 0x03, 0xe1, 0x00, 0x81, 0x11],
+            summary: "9 bytes (R=0 · BCC 0x11)",
+            fields: [
+              { name: { it: "Control Byte = 0x9C", en: "Control Byte = 0x9C" }, value: "Bit 5 Repeat = 0 (Telegramma Ripetuto)", description: { it: "Passa da 0xBC a 0x9C: gli attuatori che avevano già eseguito il comando al 1° giro lo ignorano (niente doppio toggle!).", en: "Changes from 0xBC to 0x9C so actuators that already executed the first frame ignore duplicates." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -717,6 +894,40 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
         keyFacts: [
           { label: { it: "Topologia", en: "Topology" }, value: "Libera (no anelli)" },
           { label: { it: "Commissioning", en: "Tool" }, value: "ETS (KNX Association)" },
+        ],
+      },
+      {
+        id: "knxtp-s4",
+        title: { it: "Misura Temperatura DPT 9.001 (Float16)", en: "DPT 9.001 Temperature (Float16)" },
+        subtitle: { it: "Datapoint standardizzati tra costruttori", en: "Multi-vendor standardized Datapoint Types" },
+        explanation: {
+          it: "Una sonda o termostato KNX pubblica 21.50 °C sul gruppo 1/4/1 usando il formato DPT 9.001 a 2 byte (0x0C 0x33). Qualsiasi attuatore valvola o gateway BMS di qualunque marca interpreta il valore senza tabelle di scaling.",
+          en: "A KNX room sensor publishes 21.50 °C to GA 1/4/1 encoded in 2-byte DPT 9.001 (0x0C 0x33), natively understood by any vendor's valve actuator or BMS gateway.",
+        },
+        activeFrameId: "knxtp-4",
+        activeNodeIds: ["btn", "act"],
+        activeLinkIds: ["l2"],
+        callout: { nodeId: "btn", text: "21.50 °C (0x0C33)" },
+        keyFacts: [
+          { label: { it: "DPT 9.001", en: "DPT 9.001" }, value: "2-byte Float (-273..+670760)" },
+          { label: { it: "Indirizzo Gruppo", en: "Group Address" }, value: "3 livelli (Main/Mid/Sub)" },
+        ],
+      },
+      {
+        id: "knxtp-s5",
+        title: { it: "Diagnostica: INAK (0x0C), Choke & Anelli Vietati", en: "Diagnostics: INAK (0x0C), Choke & Forbidden Loops" },
+        subtitle: { it: "Ritrasmissione R=0 (0x9C) e limiti elettrici", en: "R=0 retry (0x9C) and electrical rules" },
+        explanation: {
+          it: "Se un disturbo corrompe un bit, l'attuatore risponde INAK (0x0C) o BUSY (0xC0) e il pulsante ritrasmette fino a 3 volte azzerando il bit Repeat (Control 0x9C) per evitare doppie commutazioni. Errori gravi d'impianto: usare un alimentatore 24V normale SENZA induttanza Choke (cortocircuita il segnale AC dei dati!), chiudere un anello sul cavo verde o scendere sotto 21 V DC a fine linea.",
+          en: "On bit corruption, receivers answer INAK (0x0C) or BUSY (0xC0) and the sender retries up to 3 times with Repeat=0 (0x9C). Fatal wiring mistakes: using a standard DC PSU without a KNX Choke (shorts AC data pulses!), closing a cable loop, or dropping below 21 V DC.",
+        },
+        activeFrameId: "knxtp-5",
+        activeNodeIds: ["act", "btn", "psu"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "psu", text: "INAK 0x0C → RETRY" },
+        keyFacts: [
+          { label: { it: "Tensione min", en: "Min Voltage" }, value: "≥ 21 V DC all'ultimo nodo" },
+          { label: { it: "Errore fatale", en: "Fatal Error" }, value: "PSU senza Choke / Anello chiuso" },
         ],
       },
     ],
@@ -783,6 +994,8 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
       { color: "green", label: { it: "Tunneling CONNECT", en: "Tunneling CONNECT" } },
       { color: "blue", label: { it: "Tunneling cEMI Request", en: "Tunneling cEMI Request" } },
       { color: "purple", label: { it: "Routing Multicast 224.0.23.12", en: "Multicast Routing 224.0.23.12" } },
+      { color: "cyan", label: { it: "TUNNELLING_ACK (0x0421)", en: "TUNNELLING_ACK (0x0421)" } },
+      { color: "rose", label: { it: "ROUTING_LOST / Tunnel Full", en: "ROUTING_LOST / Tunnel Full" } },
     ],
     frames: [
       {
@@ -888,6 +1101,61 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "knxip-4",
+        no: 4,
+        time: "0.018s",
+        fromNodeId: "rtr1",
+        toNodeId: "ets",
+        pathNodeIds: ["rtr1", "sw", "ets"],
+        sourceLabel: "Router 1 (.101)",
+        destLabel: "BMS / ETS (.20)",
+        protocolTag: "KNX/IP ACK",
+        messageTitle: "TUNNELLING_ACK (Ch=1 · Seq=0 · OK)",
+        info: { it: "Service 0x0421 · Conferma ricezione UDP + L_Data.con dal bus TP1", en: "Service 0x0421 · Confirms UDP tunnel sequence & TP1 delivery" },
+        color: "cyan",
+        vantagePoint: { it: "Conferma sequenza su UDP (affidabilità L7)", en: "Sequence confirmation over UDP" },
+        layers: [
+          {
+            id: "tack",
+            name: "KNXnet/IP TUNNELLING_ACK",
+            color: "cyan",
+            bytes: [0x06, 0x10, 0x04, 0x21, 0x00, 0x0a, 0x04, 0x01, 0x00, 0x00],
+            summary: "10 bytes",
+            fields: [
+              { name: { it: "Service Type", en: "Service Type" }, value: "0x0421 (TUNNELLING_ACK)", description: { it: "Poiché usa UDP, KNXnet/IP numera ogni pacchetto: senza ACK entro 1 s il client ritrasmette.", en: "Because Tunneling runs on UDP, sequence counters + 1 s ACK timeout guarantee delivery." } },
+              { name: { it: "Channel / Seq / Status", en: "Channel / Seq / Status" }, value: "Ch 0x01 · Seq 0x00 · Status 0x00 (E_NO_ERROR)", description: { it: "Heartbeat CONNECTIONSTATE_REQUEST mantiene vivo il canale ogni 60 s.", en: "CONNECTIONSTATE_REQUEST heartbeat keeps the channel alive every 60 s." } },
+            ],
+          },
+        ],
+      },
+      {
+        id: "knxip-5",
+        no: 5,
+        time: "0.095s",
+        fromNodeId: "rtr2",
+        toNodeId: "sw",
+        sourceLabel: "Router 2 (.102)",
+        destLabel: "Multicast 224.0.23.12",
+        protocolTag: "KNX/IP ERR",
+        messageTitle: "ROUTING_LOST_MESSAGE (0x0531) & E_NO_MORE_CONNECTIONS",
+        info: { it: "Overflow coda 100M→9.6k (24 msg persi) o Switch IGMP / Tunnel 0x24 saturi", en: "100M→9.6k queue overflow (24 lost msgs) or IGMP block / Tunnel 0x24 full" },
+        color: "rose",
+        vantagePoint: { it: "Allarme saturazione buffer IP → TP1", en: "IP-to-TP1 buffer overflow & tunnel exhaustion" },
+        layers: [
+          {
+            id: "lost",
+            name: "ROUTING_LOST_MESSAGE (0x0531)",
+            color: "rose",
+            bytes: [0x06, 0x10, 0x05, 0x31, 0x00, 0x0a, 0x04, 0x01, 0x00, 0x18],
+            summary: "10 bytes (Lost = 24)",
+            fields: [
+              { name: { it: "Service Type", en: "Service Type" }, value: "0x0531 (ROUTING_LOST_MESSAGE)", description: { it: "La LAN viaggia a 100 Mbps ma il bus TP1 a soli 9.6 kbps (~40 msg/s): senza Filter Table in ETS la coda del Router va in overflow!", en: "LAN runs at 100 Mbps while TP1 runs at 9.6 kbps (~40 msg/s): dummy/open Filter Tables overflow the router buffer!" } },
+              { name: { it: "Lost Count & Error 0x24", en: "Lost Count & Error 0x24" }, value: "0x0018 (24 persi) · Tunnel Err 0x24", description: { it: "In Tunneling, se ETS + BMS + Home Assistant saturano i 4–8 slot del router compare 0x24 (E_NO_MORE_CONNECTIONS).", en: "In Tunneling, exhausting all 4–8 tunnel slots returns 0x24 (E_NO_MORE_CONNECTIONS)." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -939,6 +1207,40 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
         keyFacts: [
           { label: { it: "Multicast IP", en: "Multicast IP" }, value: "224.0.23.12 : 3671" },
           { label: { it: "Sicurezza", en: "Security" }, value: "KNX IP Secure" },
+        ],
+      },
+      {
+        id: "knxip-s4",
+        title: { it: "Conferma TUNNELLING_ACK & Heartbeat", en: "TUNNELLING_ACK & Session Heartbeat" },
+        subtitle: { it: "Affidabilità di sequenza sopra UDP", en: "Sequence reliability layered on UDP" },
+        explanation: {
+          it: "Il Router 1 conferma ogni frame Tunneling con TUNNELLING_ACK (0x0421) entro 1 secondo e inoltra L_Data.con quando il bus TP1 ha emesso l'IACK hardware. Ogni 60 secondi un heartbeat verifica che il client non sia caduto.",
+          en: "Router 1 acknowledges every Tunneling frame via TUNNELLING_ACK (0x0421) within 1 s, while a 60 s heartbeat monitors session health.",
+        },
+        activeFrameId: "knxip-4",
+        activeNodeIds: ["rtr1", "sw", "ets"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "ets", text: "ACK SEQ=0 OK" },
+        keyFacts: [
+          { label: { it: "ACK Timeout", en: "ACK Timeout" }, value: "1 s (max 1 retry)" },
+          { label: { it: "Heartbeat", en: "Heartbeat" }, value: "60 s (timeout 120 s)" },
+        ],
+      },
+      {
+        id: "knxip-s5",
+        title: { it: "Diagnostica: Buffer Overflow, IGMP & Slot Tunnel", en: "Diagnostics: Queue Overflow, IGMP & Tunnel Slots" },
+        subtitle: { it: "ROUTING_LOST_MESSAGE (0x0531) ed errore 0x24", en: "ROUTING_LOST_MESSAGE (0x0531) & error 0x24" },
+        explanation: {
+          it: "Tre problemi classici KNXnet/IP: 1) disattivare le Filter Table ('passa tutto') intasa la linea TP1 da 9.6 kbps generando ROUTING_LOST_MESSAGE (0x0531); 2) switch IT con IGMP Snooping senza Querier bloccano 224.0.23.12 dopo 260 s; 3) lasciare sessioni aperte esaurisce i 4–8 canali Tunneling restituendo E_NO_MORE_CONNECTIONS (0x24).",
+          en: "Three classic KNXnet/IP pitfalls: 1) 'route-all' dummy Filter Tables flood 9.6 kbps TP1 trunks triggering ROUTING_LOST_MESSAGE (0x0531); 2) IGMP Snooping without an IGMP Querier drops 224.0.23.12; 3) exhausting the 4–8 Tunneling slots returns E_NO_MORE_CONNECTIONS (0x24).",
+        },
+        activeFrameId: "knxip-5",
+        activeNodeIds: ["rtr2", "sw", "rtr1"],
+        activeLinkIds: ["l2", "l3"],
+        callout: { nodeId: "sw", text: "LOST 0x0531 / ERR 0x24" },
+        keyFacts: [
+          { label: { it: "Collo di bottiglia", en: "Bottleneck" }, value: "100 Mbps IP → 9.6 kbps TP1" },
+          { label: { it: "Regola Switch", en: "Switch Rule" }, value: "IGMP Querier attivo sulla VLAN" },
         ],
       },
     ],
@@ -1003,6 +1305,8 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
       { color: "purple", label: { it: "Evento Sensore 24-bit (DALI-2)", en: "24-bit Sensor Event (DALI-2)" } },
       { color: "amber", label: { it: "Comando DAPC 16-bit", en: "16-bit DAPC Dim Command" } },
       { color: "green", label: { it: "Query + Backward Frame 8-bit", en: "Query + 8-bit Backward Frame" } },
+      { color: "cyan", label: { it: "Scena Gruppo + DT8 4000K", en: "Group Scene + DT8 4000K" } },
+      { color: "rose", label: { it: "Lamp Failure (0x02) / Collisione", en: "Lamp Failure (0x02) / Collision" } },
     ],
     frames: [
       {
@@ -1087,6 +1391,81 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "dali-4",
+        no: 4,
+        time: "0.110s",
+        fromNodeId: "ctrl",
+        toNodeId: "lamp",
+        pathNodeIds: ["ctrl", "sens", "lamp"],
+        sourceLabel: "App Controller",
+        destLabel: "Group 0 (Open Space)",
+        protocolTag: "DALI DT8",
+        messageTitle: "Group 0 GO TO SCENE 1 + DT8 Tunable White (4000 K)",
+        info: { it: "DTR=250 Mirek (4000 K) + Enable DT8 + Group 0 GO TO SCENE 1 (0x81 0x11)", en: "DTR=250 Mirek (4000 K) + Enable DT8 + Group 0 GO TO SCENE 1 (0x81 0x11)" },
+        color: "cyan",
+        vantagePoint: { it: "Sincronia istantanea scena e temperatura colore", en: "Synchronized group scene & circadian color temp" },
+        layers: [
+          {
+            id: "dt8",
+            name: "DTR0/1 Mirek + Enable DT8",
+            color: "blue",
+            bytes: [0xa3, 0xfa, 0xc3, 0x00, 0xc1, 0x08],
+            summary: "6 bytes (3×16-bit)",
+            fields: [
+              { name: { it: "Mirek = 250 (0x00FA)", en: "Mirek = 250 (0x00FA)" }, value: "1.000.000 / 250 = 4000 K (Bianco Neutro)", description: { it: "Con DALI DT8 un singolo indirizzo Short controlla sia intensità che Kelvin (niente doppio indirizzo CW/WW!).", en: "DALI DT8 controls both intensity and Kelvin on a single Short Address." } },
+            ],
+          },
+          {
+            id: "scene",
+            name: "Group 0 Command: GO TO SCENE 1",
+            color: "cyan",
+            bytes: [0x81, 0x11],
+            summary: "2 bytes (16-bit)",
+            fields: [
+              { name: { it: "Group 0 Addr (0x81)", en: "Group 0 Addr (0x81)" }, value: "1 000000 1 → Group 0, Command Mode (S=1)", description: { it: "Muove decine di plafoniere in perfetta sincronia con un solo comando da 16 bit.", en: "Dims dozens of luminaires in unison with one 16-bit group frame." } },
+              { name: { it: "Opcode 0x11", en: "Opcode 0x11" }, value: "GO TO SCENE 1 (Fade Time pre-salvato)", description: { it: "Ogni driver applica il livello e la rampa della Scena 1 salvati in NVM.", en: "Each driver transitions smoothly to its NVM-stored Scene 1 target." } },
+            ],
+          },
+        ],
+      },
+      {
+        id: "dali-5",
+        no: 5,
+        time: "0.185s",
+        fromNodeId: "lamp",
+        toNodeId: "ctrl",
+        pathNodeIds: ["lamp", "sens", "ctrl"],
+        sourceLabel: "Gear #05",
+        destLabel: "App Controller",
+        protocolTag: "DALI FAULT",
+        messageTitle: "QUERY STATUS (0x0B 0x90) → Lamp Failure (0x02)",
+        info: { it: "Backward 0x02 (Bit 1 = Lamp Failure) · Rileva LED aperto o caduta bus >2 V", en: "Backward 0x02 (Bit 1 = Lamp Failure) · Detects open LED load or >2 V drop" },
+        color: "rose",
+        vantagePoint: { it: "Allarme lampada bruciata / collisione Manchester", en: "Burned lamp fault / Manchester collision" },
+        layers: [
+          {
+            id: "qstat",
+            name: "16-bit QUERY STATUS",
+            color: "amber",
+            bytes: [0x0b, 0x90],
+            summary: "2 bytes",
+            fields: [
+              { name: { it: "Addr 0x0B + Cmd 0x90", en: "Addr 0x0B + Cmd 0x90" }, value: "Short Addr 5 (S=1) · QUERY STATUS (144)", description: { it: "Interrogazione ciclica diagnostica dell'Application Controller.", en: "Periodic diagnostic poll issued by the Application Controller." } },
+            ],
+          },
+          {
+            id: "bfault",
+            name: "8-bit Backward Fault Byte",
+            color: "rose",
+            bytes: [0x02],
+            summary: "1 byte (0x02)",
+            fields: [
+              { name: { it: "Status = 0x02", en: "Status = 0x02" }, value: "Bit 1 = Lamp Failure (1) · Bit 0 = Control Gear Failure (0)", description: { it: "Distingue tra modulo LED guasto (Bit 1), alimentatore DALI guasto (Bit 0) e driver non indirizzato (Bit 5 = Missing Short Address).", en: "Pinpoints failed LED module (Bit 1) vs failed ballast (Bit 0) vs uncommissioned replacement driver (Bit 5)." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -1138,6 +1517,40 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
         keyFacts: [
           { label: { it: "Diagnostica", en: "Diagnostics" }, value: "Guasto LED / Driver / Emergenza" },
           { label: { it: "Posa cavo", en: "Wiring" }, value: "Stesso tubo del 230V (doppio isol.)" },
+        ],
+      },
+      {
+        id: "dali-s4",
+        title: { it: "Scene di Gruppo & Tunable White DT8", en: "Group Scenes & DT8 Tunable White" },
+        subtitle: { it: "Sincronia luci e ciclo circadiano (4000 K)", en: "Synchronized dimming & 4000 K color temp" },
+        explanation: {
+          it: "Poiché DALI viaggia a 1200 bps (~30 comandi/s), comandare 50 lampade una per una creerebbe l'effetto 'popcorn'. Usando i 16 Indirizzi di Gruppo e le 16 Scene (0x81 0x11) + DT8 Mirek, l'intero open space regola luce e Kelvin all'unisono.",
+          en: "At 1200 bps (~30 frames/s), polling 50 lamps individually causes visible 'popcorn' delays. Using DALI Groups, 16 Scenes (0x81 0x11), and DT8 Mirek updates an entire floor simultaneously.",
+        },
+        activeFrameId: "dali-4",
+        activeNodeIds: ["ctrl", "lamp"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "lamp", text: "SCENE 1 · 4000K" },
+        keyFacts: [
+          { label: { it: "Gruppi / Scene", en: "Groups / Scenes" }, value: "16 Gruppi · 16 Scene in NVM" },
+          { label: { it: "DT8 Mirek", en: "DT8 Mirek" }, value: "1.000.000 / Kelvin" },
+        ],
+      },
+      {
+        id: "dali-s5",
+        title: { it: "Diagnostica: Lamp Failure, Doppio PSU & Caduta >2 V", en: "Diagnostics: Lamp Failure, Dual PSU & >2 V Drop" },
+        subtitle: { it: "Status 0x02, Missing Short Address e limiti elettrici", en: "Status 0x02, Missing Short Address & bus limits" },
+        explanation: {
+          it: "Con QUERY STATUS (0x90) il driver restituisce 0x02 (Lamp Failure) se il pannello LED è interrotto, o Bit 5 = 1 se un manutentore ha sostituito un driver senza indirizzarlo. Errori fatali su DALI: collegare DUE alimentatori bus sulla stessa linea (>250 mA danneggia i fotoaccoppiatori) o usare cavi sottili <1.5 mm² oltre 300 m (caduta >2 V corrompe i fronti Manchester).",
+          en: "QUERY STATUS (0x90) returns 0x02 on open LED load or Bit 5=1 when a swapped driver lacks a Short Address. Classic wiring faults: wiring two bus PSUs onto one line (>250 mA current limit) or exceeding 2 V voltage drop on >300 m thin runs.",
+        },
+        activeFrameId: "dali-5",
+        activeNodeIds: ["lamp", "sens", "ctrl"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "ctrl", text: "FAULT 0x02 (LAMP)" },
+        keyFacts: [
+          { label: { it: "Corrente max bus", en: "Max Bus Current" }, value: "250 mA garantiti (1 solo PSU!)" },
+          { label: { it: "Caduta max", en: "Max Voltage Drop" }, value: "≤ 2.0 V (1.5 mm² fino a 300 m)" },
         ],
       },
     ],
@@ -1202,6 +1615,8 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
       { color: "blue", label: { it: "SND_NKE (Init)", en: "SND_NKE (Init)" } },
       { color: "amber", label: { it: "REQ_UD2 (Richiesta Dati)", en: "REQ_UD2 (Data Poll)" } },
       { color: "green", label: { it: "RSP_UD (Record DIF/VIF)", en: "RSP_UD (DIF/VIF Records)" } },
+      { color: "purple", label: { it: "Selezione Secondaria (0xFD)", en: "Secondary Selection (0xFD)" } },
+      { color: "rose", label: { it: "Collisione Corrente / Overload", en: "Current Collision / Overload" } },
     ],
     frames: [
       {
@@ -1295,6 +1710,71 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
           },
         ],
       },
+      {
+        id: "mbus-4",
+        no: 4,
+        time: "0.240s",
+        fromNodeId: "master",
+        toNodeId: "heat",
+        sourceLabel: "M-Bus Master",
+        destLabel: "Addr 0xFD (Matricola 12345678)",
+        protocolTag: "M-BUS SEC",
+        messageTitle: "SND_UD Secondary Selection (Addr 0xFD · BCD ID)",
+        info: { it: "Addr 0xFD · CI=0x52 · Seleziona contatore via matricola BCD 12345678 (wildcard 0xFF)", en: "Addr 0xFD · CI=0x52 · Selects meter by 8-digit BCD serial 12345678" },
+        color: "purple",
+        vantagePoint: { it: "Indirizzamento per matricola senza pre-configurazione", en: "Factory serial addressing without manual DIP setup" },
+        layers: [
+          {
+            id: "sechdr",
+            name: "Control Frame Header (Addr 0xFD)",
+            color: "blue",
+            bytes: [0x68, 0x0b, 0x0b, 0x68, 0x53, 0xfd, 0x52],
+            summary: "7 bytes",
+            fields: [
+              { name: { it: "Addr = 0xFD (253)", en: "Addr = 0xFD (253)" }, value: "Secondary Layer Addressing", description: { it: "Evita di dover programmare a mano gli indirizzi primari (1–250) su centinaia di contatori in cantiere!", en: "Eliminates manual primary address (1–250) programming across hundreds of meters!" } },
+              { name: { it: "CI = 0x52", en: "CI = 0x52" }, value: "Selection of Slave", description: { it: "Il contatore selezionato risponde 0xE5 (Single Character ACK) e resta agganciato a 0xFD.", en: "Matching meter replies with 0xE5 single-byte ACK and stays selected on 0xFD." } },
+            ],
+          },
+          {
+            id: "secid",
+            name: "8-Digit BCD Serial + Wildcards + CS",
+            color: "purple",
+            bytes: [0x78, 0x56, 0x34, 0x12, 0xff, 0xff, 0xff, 0x04, 0xb7, 0x16],
+            summary: "10 bytes (CS 0xB7)",
+            fields: [
+              { name: { it: "BCD ID (LSB first)", en: "BCD ID (LSB first)" }, value: "0x78 0x56 0x34 0x12 → Matricola 12345678", description: { it: "I nibble 0xF fungono da jolly (wildcard) per la scansione automatica ad albero dell'intero condominio.", en: "0xF nibbles act as wildcards enabling automatic binary/BCD tree discovery of all meters." } },
+              { name: { it: "Medium + Checksum", en: "Medium + Checksum" }, value: "0x04 (Calore) · CS = 0xB7 · Stop 0x16", description: { it: "Somma aritmetica mod 256 dei byte da C-Field (0x53) a Medium (0x04).", en: "Exact modulo-256 checksum from C-Field (0x53) through Medium (0x04)." } },
+            ],
+          },
+        ],
+      },
+      {
+        id: "mbus-5",
+        no: 5,
+        time: "0.330s",
+        fromNodeId: "heat",
+        toNodeId: "master",
+        sourceLabel: "2× Contatori (Addr 01!)",
+        destLabel: "M-Bus Master",
+        protocolTag: "M-BUS ERR",
+        messageTitle: "Collisione in Corrente (>35 mA) · Indirizzo Primario Duplicato",
+        info: { it: "Due contatori lasciati su Addr default · Somma impulsi mA → Errore Parità 8E1 / L1≠L2", en: "Two meters left on same Primary Addr · Summed mA pulses → 8E1 Parity / L1≠L2 error" },
+        color: "rose",
+        vantagePoint: { it: "Rilevamento collisione corrente sul Master M-Bus", en: "Current-loop collision detected at M-Bus Master" },
+        layers: [
+          {
+            id: "mcoll",
+            name: "Corrupted Current-Loop Frame",
+            color: "rose",
+            bytes: [0x68, 0x14, 0x1c, 0x68, 0xff, 0x01, 0x72, 0xfe, 0x00],
+            summary: "9 bytes (L1 0x14 ≠ L2 0x1C)",
+            fields: [
+              { name: { it: "Collisione +30..40 mA", en: "Current Collision (+30..40 mA)" }, value: "L1 (0x14) ≠ L2 (0x1C) + Framing/Parity Error", description: { it: "Molti contatori escono di fabbrica con Primary Addr = 00 o 01: se interrogati insieme modulano entrambi +15 mA corrompendo i byte!", en: "Meters often ship with Primary Addr 00 or 01: polling that address makes both pulse +15 mA simultaneously, scrambling bytes!" } },
+              { name: { it: "Sovraccarico / wM-Bus Key", en: "Bus Overload / wM-Bus Key" }, value: "1 Unit Load = 1.5 mA · wM-Bus AES-128", description: { it: "Superare il numero di Unit Load supportati dal Level Converter fa crollare i 36V; su wM-Bus invece CI=0x7A criptato senza chiave OMS restituisce payload illeggibile.", en: "Exceeding the Master's Unit Load rating collapses the 36V rail; on wM-Bus, missing OMS AES-128 keys leaves CI=0x7A blocks unreadable." } },
+            ],
+          },
+        ],
+      },
     ],
     steps: [
       {
@@ -1346,6 +1826,40 @@ export const BUILDING_PROTOCOLS: ProtocolDefinition[] = [
         keyFacts: [
           { label: { it: "RX Master", en: "Slave TX" }, value: "Corrente (+11..20 mA)" },
           { label: { it: "Semantica", en: "Semantics" }, value: "DIF + VIF standard EN 13757" },
+        ],
+      },
+      {
+        id: "mbus-s4",
+        title: { it: "Indirizzamento Secondario per Matricola (0xFD)", en: "Secondary Serial Addressing (0xFD)" },
+        subtitle: { it: "Scansione automatica BCD con wildcard 0xF", en: "Automatic BCD wildcard discovery" },
+        explanation: {
+          it: "Quando decine di contatori arrivano in cantiere tutti con indirizzo primario 00, il Master usa l'indirizzo speciale 0xFD e seleziona ogni misuratore tramite la sua matricola di fabbrica a 8 cifre BCD (es. 12345678), esplorando l'albero con i nibble jolly 0xF.",
+          en: "When dozens of meters arrive from the factory all set to Primary Address 00, the Master uses address 0xFD to select each meter by its unique 8-digit BCD serial number using 0xF wildcards.",
+        },
+        activeFrameId: "mbus-4",
+        activeNodeIds: ["master", "heat"],
+        activeLinkIds: ["l1"],
+        callout: { nodeId: "heat", text: "0xFD → ID 12345678" },
+        keyFacts: [
+          { label: { it: "Addr speciale", en: "Special Addr" }, value: "0xFD (253) Secondary" },
+          { label: { it: "Risposta ACK", en: "Selection ACK" }, value: "0xE5 (1 byte singolo)" },
+        ],
+      },
+      {
+        id: "mbus-s5",
+        title: { it: "Diagnostica: Collisioni Corrente, Unit Load & Chiavi OMS", en: "Diagnostics: Current Collisions, Unit Loads & OMS Keys" },
+        subtitle: { it: "Indirizzi duplicati, corto a 36V e AES-128 wM-Bus", en: "Duplicate addresses, 36V overload & wM-Bus AES-128" },
+        explanation: {
+          it: "Se due contatori condividono lo stesso Primary Address, rispondono insieme sommando gli impulsi di corrente (+30 mA): il Master rileva errore di parità 8E1 o L1≠L2. Altri problemi tipici: superare il carico massimo del Level Converter (1 Unit Load = 1.5 mA a riposo) facendo crollare i 36 V, oppure dimenticare le chiavi AES-128 OMS sui contatori radio wM-Bus.",
+          en: "If two meters share a Primary Address, both pulse current at once (+30 mA), causing 8E1 parity and L1≠L2 framing errors. Other field issues: exceeding the Master's 1.5 mA/meter Unit Load budget (collapsing the 36 V rail) or missing AES-128 OMS keys on wireless wM-Bus meters.",
+        },
+        activeFrameId: "mbus-5",
+        activeNodeIds: ["heat", "master", "water"],
+        activeLinkIds: ["l1", "l2"],
+        callout: { nodeId: "master", text: "COLLISION >35 mA" },
+        keyFacts: [
+          { label: { it: "1 Unit Load (UL)", en: "1 Unit Load (UL)" }, value: "1.5 mA quiescenti a 36 V" },
+          { label: { it: "UART M-Bus", en: "M-Bus UART" }, value: "8E1 (Parità Pari obbligatoria!)" },
         ],
       },
     ],

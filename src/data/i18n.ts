@@ -272,6 +272,14 @@ export const UI_TEXT = {
     it: "Matrice tecnica a cura di Giuliano Molon — BacsHelp Engineering Platform (www.bacshelp.com)",
     en: "Technical matrix curated by Giuliano Molon — BacsHelp Engineering Platform (www.bacshelp.com)",
   },
+  playgroundButton: {
+    it: "Calcolatori Live (P)",
+    en: "Live Calculators (P)",
+  },
+  wizardButton: {
+    it: "Wizard Scelta (W)",
+    en: "Protocol Wizard (W)",
+  },
 } as const;
 
 export const DOMAIN_LABELS: Record<ProtocolDomain, { it: string; en: string }> = {
